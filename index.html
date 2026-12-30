@@ -822,7 +822,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63012.24</span>
+        <span class="version-tag">ver. 63012.25</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -887,6 +887,7 @@
     let state = null;
     let botTimer = null;
     let selected = new Set();
+    let lastSeenTurnKey = null;
 
     function syncSoundUI() {
       $('soundOnBtn').classList.toggle('active', soundEnabled);
@@ -1065,6 +1066,8 @@
     $('leaveBtn').onclick = () => {
       clearTimeout(botTimer);
       if (ws) { ws.close(); ws = null; }
+      selected.clear();
+      lastSeenTurnKey = null;
       $('game').classList.remove('active');
       $('lobby').style.display = 'flex';
     };
@@ -1121,6 +1124,7 @@
       state.control = starter;
       state.handOver = false;
       selected.clear();
+      lastSeenTurnKey = null;
       playSound('play');
       render();
       scheduleBotIfNeeded();
@@ -1170,6 +1174,7 @@
         message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (any combo including it).`
       };
       selected.clear();
+      lastSeenTurnKey = null;
       showGame(total, '');
       playSound('play');
       render();
@@ -1188,22 +1193,26 @@
 
     function resolveHandEnd(winnerIdx) {
       const winner = state.players[winnerIdx];
+      const added = [];
       state.players.forEach((p, i) => {
         if (p.eliminated || i === winnerIdx) return;
-        p.score += p.hand.length;
+        const pts = Array.isArray(p.hand) ? p.hand.length : 0;
+        p.score = (p.score || 0) + pts;
+        added.push(`${p.name} +${pts}`);
         if (p.score >= 13) p.eliminated = true;
       });
       state.lastWinner = winnerIdx;
       state.handOver = true;
       state.pile = null;
 
+      const summary = added.length ? ` (${added.join(', ')})` : '';
       const alive = state.players.filter(p => !p.eliminated);
       if (alive.length <= 1) {
         state.matchOver = true;
-        state.message = `Game Over! ${alive[0]?.name ?? winner.name} wins!`;
+        state.message = `Game Over! ${alive[0]?.name ?? winner.name} wins!${summary}`;
       } else {
         state.matchOver = false;
-        state.message = `${winner.name} cleared their hand and leads the next round! Click Next Hand.`;
+        state.message = `${winner.name} cleared their hand${summary} and leads next!`;
       }
       playSound('win');
     }
@@ -1291,7 +1300,7 @@
       const rows = state.players.map(p => {
         const statusText = p.eliminated ? 'Out' : (p.passed ? 'Passed' : 'In');
         const cls = `${state.turn === p.id && !state.handOver && !state.matchOver ? 'active-row' : ''} ${p.eliminated ? 'out-row' : ''}`;
-        return `<tr class="${cls}"><td>${p.name}</td><td>${p.score}</td><td>${p.hand.length}</td><td>${statusText}</td></tr>`;
+        return `<tr class="${cls}"><td>${p.name}</td><td>${p.score || 0}</td><td>${p.hand.length}</td><td>${statusText}</td></tr>`;
       }).join('');
       $('tallyBody').innerHTML = rows;
       $('scoresModalBody').innerHTML = rows;
@@ -1299,6 +1308,16 @@
 
     function render() {
       if (!state) return;
+
+      const pileKey = state.pile
+        ? `${state.pile.type}:${state.pile.len}:${state.pile.power}`
+        : 'empty';
+      const turnKey = `${state.turn}:${state.control}:${pileKey}:${state.handOver}:${state.matchOver}`;
+      if (lastSeenTurnKey !== null && turnKey !== lastSeenTurnKey) {
+        selected.clear();
+      }
+      lastSeenTurnKey = turnKey;
+
       const me = state.players[0];
       const currentPlayer = state.players[state.turn];
       const isRoundEnded = Boolean(state.handOver || state.matchOver);
@@ -1325,7 +1344,7 @@
       state.players.slice(1).forEach(p => {
         const div = document.createElement('div');
         div.className = `opp ${state.turn === p.id && !isRoundEnded ? 'active' : ''} ${p.eliminated ? 'out' : ''}`;
-        div.textContent = `${p.name} • ${p.hand.length} cards • ${p.score} pts`;
+        div.textContent = `${p.name} • ${p.hand.length} cards • ${p.score || 0} pts`;
         oppEl.appendChild(div);
       });
 
@@ -1336,7 +1355,7 @@
       pileEl.innerHTML = '';
       if (state.pile) state.pile.cards.forEach(c => pileEl.appendChild(makeCardEl(c, false)));
 
-      $('myStats').textContent = `${me.name} • ${me.hand.length} cards • ${me.score}/13 pts`;
+      $('myStats').textContent = `${me.name} • ${me.hand.length} cards • ${me.score || 0}/13 pts`;
 
       const handEl = $('hand');
       handEl.innerHTML = '';
@@ -1380,6 +1399,8 @@
       const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
       ws = new WebSocket(url);
 
+      selected.clear();
+      lastSeenTurnKey = null;
       showGame(clampedMax, code);
       $('statusBanner').textContent = `Connecting to room ${code}...`;
 
