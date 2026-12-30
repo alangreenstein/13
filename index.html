@@ -438,18 +438,18 @@
       background: var(--card-surface);
       border: 1px solid var(--card-border);
       border-radius: 12px;
-      padding: 9px 12px;
+      padding: 11px 14px;
       width: fit-content;
       max-width: 100%;
       flex-shrink: 0;
     }
     .tally-title {
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 800;
       letter-spacing: 0.05em;
       text-transform: uppercase;
       color: #fde68a;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       white-space: nowrap;
     }
     .tally-table {
@@ -457,13 +457,13 @@
       border-collapse: collapse;
     }
     .tally-table th, .tally-table td {
-      padding: 4px 8px;
+      padding: 6px 11px;
       text-align: left;
       border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      font-size: 16px;
+      font-size: 19px;
       white-space: nowrap;
     }
-    .tally-table th { color: var(--muted); font-size: 13px; }
+    .tally-table th { color: var(--muted); font-size: 15px; }
     .tally-table tr:last-child td { border-bottom: none; }
     .tally-table tr.active-row td { color: #fde68a; font-weight: 700; }
     .tally-table tr.out-row td { opacity: 0.5; text-decoration: line-through; }
@@ -647,7 +647,7 @@
       .top-boards { flex-direction: column; padding: 8px 10px 0; gap: 8px; }
       .tally-sheet { width: 100%; max-width: 100%; overflow-x: auto; }
       .tally-table { width: 100%; }
-      .tally-table th, .tally-table td { padding: 4px 6px; font-size: 14px; }
+      .tally-table th, .tally-table td { padding: 5px 8px; font-size: 16px; }
 
       .table-center { padding: 8px 10px; gap: 8px; }
       .status-banner { font-size: 15px; padding: 7px 14px; }
@@ -815,8 +815,8 @@
       </div>
       <div class="hand" id="hand"></div>
       <div class="action-row">
-        <button type="button" class="btn btn-amber" id="playBtn" disabled>Play</button>
         <button type="button" class="btn btn-ghost" id="passBtn" disabled>Pass</button>
+        <button type="button" class="btn btn-amber" id="playBtn" disabled>Play</button>
         <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
       </div>
     </footer>
@@ -827,7 +827,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63012.22</span>
+        <span class="version-tag">ver. 63012.23</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
