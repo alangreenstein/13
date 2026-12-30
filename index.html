@@ -47,6 +47,29 @@
       gap: 18px;
     }
 
+    .lobby-hero {
+      text-align: center;
+    }
+    .lobby-kicker {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 5px 12px;
+      color: #d1fae5;
+      margin-bottom: 8px;
+    }
+    .lobby-hero h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 42px);
+      font-family: Georgia, "Times New Roman", serif;
+      letter-spacing: -0.01em;
+    }
+
     .top-bar {
       background: var(--card-surface);
       border: 1px solid var(--card-border);
@@ -82,7 +105,19 @@
     input[type="text"]:focus, select:focus {
       border-color: var(--emerald);
     }
+    input.invalid {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
+    }
     input::placeholder { color: rgba(180, 214, 200, 0.55); }
+
+    .inline-error {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fca5a5;
+      min-height: 16px;
+    }
 
     .sound-toggle {
       display: inline-flex;
@@ -364,10 +399,16 @@
 <body>
   <!-- LOBBY SCREEN -->
   <section class="lobby" id="lobby">
+    <div class="lobby-hero">
+      <div class="lobby-kicker">Classic Card Table • 2–4 Players</div>
+      <h1>13 Card Game</h1>
+    </div>
+
     <div class="top-bar">
       <div>
         <label class="field-label" for="displayName">Your Display Name <span class="req">*</span></label>
-        <input id="displayName" type="text" placeholder="Required — enter your name..." maxlength="20" />
+        <input id="displayName" type="text" placeholder="Required — enter your name..." maxlength="20" aria-required="true" />
+        <div class="inline-error" id="nameError" role="alert"></div>
       </div>
       <div>
         <span class="field-label">Sound Effects</span>
@@ -379,11 +420,11 @@
     </div>
 
     <div class="mode-grid">
-      <!-- Card 1: AI Bots -->
+      <!-- Card 1: AI Bots (1–3 bots => 2–4 players) -->
       <div class="mode-card">
         <div class="icon-badge icon-bot">🤖</div>
         <h2>Play vs AI Bots</h2>
-        <p>Jump right into a local match against smart AI opponents.</p>
+        <p>Jump right into a local 2–4 player match against smart AI opponents.</p>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="botCount">Number of Bots</label>
@@ -405,11 +446,11 @@
         </div>
       </div>
 
-      <!-- Card 2: Create Online Room -->
+      <!-- Card 2: Create Online Room (2–4 players only) -->
       <div class="mode-card">
         <div class="icon-badge icon-host">🌐</div>
         <h2>Create Online Room</h2>
-        <p>Host a real-time multiplayer room and share the code with friends.</p>
+        <p>Host a real-time 2–4 player multiplayer room and share the code with friends.</p>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="maxPlayers">Max Players</label>
@@ -438,7 +479,7 @@
       </div>
     </div>
 
-    <div class="lobby-error" id="lobbyError"></div>
+    <div class="lobby-error" id="lobbyError" role="alert"></div>
 
     <div class="rules-link-wrap">
       <button type="button" class="rules-link" id="openRulesBtn">View Complete Rules &amp; Scoring</button>
@@ -482,7 +523,7 @@
     <div class="modal">
       <h3 id="rulesTitle">13 Card Game — Rules &amp; Scoring</h3>
       <ul>
-        <li><strong>Players:</strong> 2–4 players, 13 cards each.</li>
+        <li><strong>Players:</strong> Strictly 2–4 players, 13 cards each.</li>
         <li><strong>Suit Order:</strong> Hearts (♥) &gt; Diamonds (♦) &gt; Spades (♠) &gt; Clubs (♣).</li>
         <li><strong>Rank Order:</strong> 2♥ is highest; 3♣ is lowest.</li>
         <li><strong>Opening Lead:</strong> Lowest card holder leads and must include that lowest card in the first play.</li>
@@ -543,14 +584,33 @@
     $('rulesModal').onclick = e => { if (e.target === $('rulesModal')) $('rulesModal').classList.remove('open'); };
 
     function getDisplayName() {
-      const name = $('displayName').value.trim();
+      const input = $('displayName');
+      const name = input.value.trim();
       if (!name) {
-        $('lobbyError').textContent = 'Please enter your display name first.';
-        $('displayName').focus();
+        input.classList.add('invalid');
+        $('nameError').textContent = 'Error: Display name is required.';
+        $('lobbyError').textContent = 'Please enter your display name before starting or joining a game.';
+        input.focus();
         return null;
       }
+      input.classList.remove('invalid');
+      $('nameError').textContent = '';
       $('lobbyError').textContent = '';
       return name;
+    }
+
+    $('displayName').addEventListener('input', () => {
+      if ($('displayName').value.trim()) {
+        $('displayName').classList.remove('invalid');
+        $('nameError').textContent = '';
+        $('lobbyError').textContent = '';
+      }
+    });
+
+    function clampPlayerCount(n) {
+      const parsed = Number(n);
+      if (!Number.isFinite(parsed)) return 4;
+      return Math.min(4, Math.max(2, Math.round(parsed)));
     }
 
     function cardPower(c) { return c.rank * 4 + c.suit; }
@@ -612,9 +672,11 @@
       const name = getDisplayName();
       if (!name) return;
       clearTimeout(botTimer);
-      const bots = Number($('botCount').value);
+
+      const requestedBots = Number($('botCount').value);
+      const total = clampPlayerCount(requestedBots + 1);
+      const bots = total - 1;
       const speed = Number($('botSpeed').value);
-      const total = bots + 1;
       const deck = createDeck();
 
       const players = Array.from({ length: total }, (_, i) => ({
@@ -646,7 +708,7 @@
         message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])}.`
       };
       selected.clear();
-      showGame(`Solo vs ${bots} Bot${bots > 1 ? 's' : ''}`);
+      showGame(`Solo • ${total} Players`, '');
       render();
       scheduleBotIfNeeded();
     }
@@ -837,16 +899,17 @@
     function connectOnline(action, code, maxPlayers) {
       const name = getDisplayName();
       if (!name) return;
+      const clampedMax = clampPlayerCount(maxPlayers);
       if (ws) ws.close();
       const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
       ws = new WebSocket(url);
 
-      showGame('Online', code);
+      showGame(`Online • Max ${clampedMax}`, code);
       $('statusBanner').textContent = `Connecting to room ${code}...`;
 
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: action, name, room: code, maxPlayers }));
+        ws.send(JSON.stringify({ type: action, name, room: code, maxPlayers: clampedMax }));
       };
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
@@ -860,12 +923,17 @@
 
     $('createRoomBtn').onclick = () => {
       const code = Math.random().toString(36).slice(2, 7).toUpperCase();
-      connectOnline('create', code, Number($('maxPlayers').value));
+      connectOnline('create', code, $('maxPlayers').value);
     };
     $('joinRoomBtn').onclick = () => {
+      if (!getDisplayName()) return;
       const code = $('joinCode').value.trim().toUpperCase();
-      if (!code) { $('lobbyError').textContent = 'Enter a room code to join.'; return; }
-      connectOnline('join', code);
+      if (!code) {
+        $('lobbyError').textContent = 'Enter a room code to join.';
+        $('joinCode').focus();
+        return;
+      }
+      connectOnline('join', code, 4);
     };
   </script>
 </body>
