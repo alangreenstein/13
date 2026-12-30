@@ -6,86 +6,286 @@
   <title>13 Card Game</title>
   <style>
     :root {
-      --felt: #0f4c3a;
-      --felt-dark: #093226;
-      --panel: rgba(6, 26, 20, 0.85);
-      --card: #ffffff;
-      --red: #c62828;
-      --ink: #141817;
-      --accent: #f4b400;
-      --text: #f3f7f5;
-      --muted: #a7bdb4;
+      --bg-green: #0a6e4c;
+      --bg-green-deep: #064e36;
+      --card-surface: #073226;
+      --card-border: rgba(255, 255, 255, 0.12);
+      --input-bg: #0c4232;
+      --text: #eef7f3;
+      --muted: #9bc2b3;
+      --amber: #f59e0b;
+      --emerald: #10b981;
+      --blue: #0284c7;
+      --danger: #ef4444;
+      --suit-red: #dc2626;
+      --ink: #111827;
     }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
     body {
       margin: 0;
-      height: 100dvh;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 10%, rgba(22, 163, 114, 0.35), transparent 55%),
+        linear-gradient(180deg, var(--bg-green) 0%, var(--bg-green-deep) 100%);
       display: flex;
       flex-direction: column;
-      background: radial-gradient(circle at 50% 25%, var(--felt), var(--felt-dark));
-      color: var(--text);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      overflow: hidden;
     }
-    header {
+
+    /* ---------------- LOBBY ---------------- */
+    .lobby {
+      flex: 1;
+      width: min(1060px, 100%);
+      margin: 0 auto;
+      padding: 20px 16px 28px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      background: var(--panel);
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      font-size: 12px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
     }
-    .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    select, input, button {
+
+    .top-bar {
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+    .field-label .req { color: #fbbf24; }
+
+    input[type="text"], select {
+      width: 100%;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9px;
+      padding: 11px 13px;
+      font-size: 14px;
+      outline: none;
+    }
+    input[type="text"]:focus, select:focus {
+      border-color: var(--emerald);
+    }
+    input::placeholder { color: rgba(180, 214, 200, 0.55); }
+
+    .sound-toggle {
+      display: inline-flex;
+      background: var(--input-bg);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .sound-toggle button {
       border: none;
-      border-radius: 8px;
-      padding: 7px 10px;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-radius: 7px;
       font-size: 13px;
       font-weight: 600;
+      cursor: pointer;
     }
-    select, input { background: #18362d; color: var(--text); width: auto; }
-    input { width: 78px; }
-    button { cursor: pointer; background: var(--accent); color: #111; }
-    button.secondary { background: #264d41; color: var(--text); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .sound-toggle button.active {
+      background: #14533f;
+      color: #fde68a;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .mode-card {
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 22px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+    }
+
+    .icon-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+    }
+    .icon-bot { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
+    .icon-host { background: rgba(16, 185, 129, 0.18); color: #34d399; }
+    .icon-join { background: rgba(236, 72, 153, 0.2); color: #f472b6; }
+
+    .mode-card h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .mode-card p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .mode-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: auto;
+      padding-top: 4px;
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-amber { background: var(--amber); color: #111827; }
+    .btn-emerald { background: var(--emerald); color: #06251b; }
+    .btn-blue { background: var(--blue); color: #ffffff; }
+    .btn-ghost { background: #134636; color: var(--text); }
+
+    .lobby-error {
+      min-height: 20px;
+      text-align: center;
+      font-size: 13px;
+      color: #fca5a5;
+      font-weight: 600;
+    }
+
+    .rules-link-wrap {
+      text-align: center;
+      margin-top: 2px;
+    }
+    .rules-link {
+      background: none;
+      border: none;
+      color: #d1fae5;
+      font-size: 13px;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
+    }
+
+    /* ---------------- MODAL ---------------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(560px, 100%);
+      max-height: 85dvh;
+      overflow-y: auto;
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      line-height: 1.5;
+      font-size: 14px;
+    }
+    .modal h3 { margin: 0 0 10px; }
+    .modal ul { margin: 6px 0 14px; padding-left: 18px; color: var(--muted); }
+    .modal li { margin-bottom: 5px; }
+
+    /* ---------------- GAME TABLE ---------------- */
+    .game {
+      display: none;
+      flex: 1;
+      height: 100dvh;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .game.active { display: flex; }
+
+    .game-header {
+      background: var(--card-surface);
+      border-bottom: 1px solid var(--card-border);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .game-header .left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
 
     .opponents {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      padding: 8px 10px 0;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 8px;
+      padding: 8px 12px 0;
     }
     .opp {
-      background: var(--panel);
-      border: 1px solid rgba(255,255,255,0.12);
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
       border-radius: 10px;
-      padding: 6px 8px;
-      font-size: 12px;
+      padding: 7px 10px;
       text-align: center;
+      font-size: 12px;
     }
-    .opp.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .opp.active { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
     .opp.out { opacity: 0.45; text-decoration: line-through; }
 
-    .table {
+    .table-center {
       flex: 1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding: 8px;
-      min-height: 0;
+      gap: 10px;
+      padding: 8px 12px;
     }
-    .status {
-      font-size: 13px;
-      background: var(--panel);
-      padding: 6px 12px;
+    .status-banner {
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
       border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 13px;
       text-align: center;
-      max-width: 95%;
+      max-width: 96%;
     }
     .pile {
       display: flex;
@@ -97,103 +297,204 @@
     }
 
     .card {
-      width: 56px;
-      height: 82px;
+      width: 58px;
+      height: 84px;
       border-radius: 8px;
-      background: var(--card);
+      background: #ffffff;
       color: var(--ink);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
       padding: 5px;
       font-weight: 700;
-      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
       user-select: none;
       flex-shrink: 0;
     }
-    .card.red { color: var(--red); }
-    .card .top { font-size: 14px; line-height: 1; }
+    .card.red { color: var(--suit-red); }
+    .card .top { font-size: 13px; line-height: 1; }
     .card .mid { font-size: 22px; text-align: center; line-height: 1; }
     .card .bot { font-size: 12px; transform: rotate(180deg); line-height: 1; }
 
-    .hand-wrap {
-      background: var(--panel);
-      border-top: 1px solid rgba(255,255,255,0.14);
-      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    .hand-dock {
+      background: var(--card-surface);
+      border-top: 1px solid var(--card-border);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
     }
-    .meta {
+    .hand-meta {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
       color: var(--muted);
-      margin-bottom: 6px;
+      margin-bottom: 4px;
     }
     .hand {
       display: flex;
       overflow-x: auto;
       gap: 6px;
-      padding: 12px 2px 6px;
+      padding: 14px 2px 6px;
       scrollbar-width: none;
     }
     .hand::-webkit-scrollbar { display: none; }
     .hand .card {
-      width: 64px;
-      height: 94px;
+      width: 66px;
+      height: 96px;
+      cursor: pointer;
       transition: transform 0.14s ease, box-shadow 0.14s ease;
     }
     .hand .card.selected {
       transform: translateY(-12px);
-      box-shadow: 0 0 0 3px var(--accent), 0 8px 14px rgba(0,0,0,0.45);
+      box-shadow: 0 0 0 3px var(--amber), 0 8px 16px rgba(0, 0, 0, 0.45);
     }
-    .actions {
+    .action-row {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       gap: 8px;
       margin-top: 8px;
     }
-    .actions button { padding: 12px 8px; font-size: 14px; }
+    .action-row .btn { padding: 11px 8px; }
+
+    @media (max-width: 820px) {
+      .lobby { justify-content: flex-start; }
+      .top-bar { grid-template-columns: 1fr; }
+      .mode-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <strong>13</strong>
-    <div class="controls">
-      <select id="mode">
-        <option value="solo">Bots (Solo)</option>
-        <option value="online">Online Room</option>
-      </select>
-      <select id="playerCount">
-        <option value="4" selected>4 Players</option>
-        <option value="3">3 Players</option>
-        <option value="2">2 Players</option>
-      </select>
-      <input id="roomCode" placeholder="ROOM" maxlength="6" style="display:none" />
-      <button id="startBtn">New Game</button>
+  <!-- LOBBY SCREEN -->
+  <section class="lobby" id="lobby">
+    <div class="top-bar">
+      <div>
+        <label class="field-label" for="displayName">Your Display Name <span class="req">*</span></label>
+        <input id="displayName" type="text" placeholder="Required — enter your name..." maxlength="20" />
+      </div>
+      <div>
+        <span class="field-label">Sound Effects</span>
+        <div class="sound-toggle" role="group" aria-label="Sound Effects">
+          <button type="button" id="soundOnBtn" class="active">🔊 Sound</button>
+          <button type="button" id="soundOffBtn">🔇 No Sound</button>
+        </div>
+      </div>
     </div>
-  </header>
 
-  <div class="opponents" id="opponents"></div>
+    <div class="mode-grid">
+      <!-- Card 1: AI Bots -->
+      <div class="mode-card">
+        <div class="icon-badge icon-bot">🤖</div>
+        <h2>Play vs AI Bots</h2>
+        <p>Jump right into a local match against smart AI opponents.</p>
+        <div class="mode-fields">
+          <div>
+            <label class="field-label" for="botCount">Number of Bots</label>
+            <select id="botCount">
+              <option value="1">1 Bot (2 Players • 1 Deck)</option>
+              <option value="2">2 Bots (3 Players • 1 Deck)</option>
+              <option value="3" selected>3 Bots (4 Players • 1 Deck)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="botSpeed">Bot Play Speed</label>
+            <select id="botSpeed">
+              <option value="900">Fast (0.9s)</option>
+              <option value="2000" selected>Normal (2.0s)</option>
+              <option value="3200">Slow (3.2s)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-amber" id="startSoloBtn">Start Solo Game</button>
+        </div>
+      </div>
 
-  <main class="table">
-    <div class="status" id="status">Tap New Game to start.</div>
-    <div class="pile" id="pile"></div>
-  </main>
+      <!-- Card 2: Create Online Room -->
+      <div class="mode-card">
+        <div class="icon-badge icon-host">🌐</div>
+        <h2>Create Online Room</h2>
+        <p>Host a real-time multiplayer room and share the code with friends.</p>
+        <div class="mode-fields">
+          <div>
+            <label class="field-label" for="maxPlayers">Max Players</label>
+            <select id="maxPlayers">
+              <option value="2">2 Players (1 Deck)</option>
+              <option value="3">3 Players (1 Deck)</option>
+              <option value="4" selected>4 Players (1 Deck)</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-emerald" id="createRoomBtn">Create Room</button>
+        </div>
+      </div>
 
-  <section class="hand-wrap">
-    <div class="meta">
-      <span id="playerInfo">You • 0 pts</span>
-      <span id="comboHint">Select a valid combo</span>
+      <!-- Card 3: Join Room -->
+      <div class="mode-card">
+        <div class="icon-badge icon-join">🎟️</div>
+        <h2>Join Room</h2>
+        <p>Have a room code from a friend? Enter it below to join the table.</p>
+        <div class="mode-fields">
+          <div>
+            <label class="field-label" for="joinCode">Room Code</label>
+            <input id="joinCode" type="text" placeholder="E.G. A7K9P" maxlength="6" style="text-transform:uppercase" />
+          </div>
+          <button type="button" class="btn btn-blue" id="joinRoomBtn">Join Room</button>
+        </div>
+      </div>
     </div>
-    <div class="hand" id="hand"></div>
-    <div class="actions">
-      <button id="playBtn" disabled>Play</button>
-      <button id="passBtn" class="secondary" disabled>Pass</button>
-      <button id="clearBtn" class="secondary">Clear</button>
+
+    <div class="lobby-error" id="lobbyError"></div>
+
+    <div class="rules-link-wrap">
+      <button type="button" class="rules-link" id="openRulesBtn">View Complete Rules &amp; Scoring</button>
     </div>
   </section>
 
+  <!-- GAME TABLE SCREEN -->
+  <section class="game" id="game">
+    <header class="game-header">
+      <div class="left">
+        <strong>13</strong>
+        <span class="pill" id="modePill">Solo</span>
+        <span class="pill" id="roomPill" style="display:none"></span>
+      </div>
+      <button type="button" class="btn btn-ghost" style="width:auto;padding:7px 12px" id="lobbyBtn">Lobby</button>
+    </header>
+
+    <div class="opponents" id="opponents"></div>
+
+    <main class="table-center">
+      <div class="status-banner" id="statusBanner">Waiting...</div>
+      <div class="pile" id="pile"></div>
+    </main>
+
+    <footer class="hand-dock">
+      <div class="hand-meta">
+        <span id="myStats">You • 0 cards • 0/13 pts</span>
+        <span id="comboLabel">Select cards to play</span>
+      </div>
+      <div class="hand" id="hand"></div>
+      <div class="action-row">
+        <button type="button" class="btn btn-amber" id="playBtn" disabled>Play</button>
+        <button type="button" class="btn btn-ghost" id="passBtn" disabled>Pass</button>
+        <button type="button" class="btn btn-ghost" id="clearBtn">Clear</button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- RULES MODAL -->
+  <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <div class="modal">
+      <h3 id="rulesTitle">13 Card Game — Rules &amp; Scoring</h3>
+      <ul>
+        <li><strong>Players:</strong> 2–4 players, 13 cards each.</li>
+        <li><strong>Suit Order:</strong> Hearts (♥) &gt; Diamonds (♦) &gt; Spades (♠) &gt; Clubs (♣).</li>
+        <li><strong>Rank Order:</strong> 2♥ is highest; 3♣ is lowest.</li>
+        <li><strong>Opening Lead:</strong> Lowest card holder leads and must include that lowest card in the first play.</li>
+        <li><strong>Valid Combos:</strong> Single, pair, 3/4 of a kind, or 3+ card straight (no 2s in straights).</li>
+        <li><strong>Control &amp; Passing:</strong> Beat the previous play with the same count/type, or pass. Last player to play regains control.</li>
+        <li><strong>Scoring &amp; Elimination:</strong> Each remaining card in opponents' hands adds 1 point when someone clears all 13 cards. Players at 13+ points are eliminated; last player under 13 wins.</li>
+      </ul>
+      <button type="button" class="btn btn-emerald" id="closeRulesBtn">Got It</button>
+    </div>
+  </div>
+
   <script>
-    // Rank order: 3 (lowest) .. A, 2 (highest). Suit order: Clubs(0) < Spades(1) < Diamonds(2) < Hearts(3)
     const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
     const SUITS = [
       { id: 0, sym: '♣', red: false },
@@ -201,6 +502,56 @@
       { id: 2, sym: '♦', red: true },
       { id: 3, sym: '♥', red: true }
     ];
+
+    const $ = id => document.getElementById(id);
+    let soundEnabled = true;
+    let audioCtx = null;
+    let ws = null;
+    let state = null;
+    let botTimer = null;
+    let selected = new Set();
+
+    function playTone(freq = 520, duration = 0.08) {
+      if (!soundEnabled) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    $('soundOnBtn').onclick = () => {
+      soundEnabled = true;
+      $('soundOnBtn').classList.add('active');
+      $('soundOffBtn').classList.remove('active');
+      playTone(660, 0.07);
+    };
+    $('soundOffBtn').onclick = () => {
+      soundEnabled = false;
+      $('soundOffBtn').classList.add('active');
+      $('soundOnBtn').classList.remove('active');
+    };
+
+    $('openRulesBtn').onclick = () => $('rulesModal').classList.add('open');
+    $('closeRulesBtn').onclick = () => $('rulesModal').classList.remove('open');
+    $('rulesModal').onclick = e => { if (e.target === $('rulesModal')) $('rulesModal').classList.remove('open'); };
+
+    function getDisplayName() {
+      const name = $('displayName').value.trim();
+      if (!name) {
+        $('lobbyError').textContent = 'Please enter your display name first.';
+        $('displayName').focus();
+        return null;
+      }
+      $('lobbyError').textContent = '';
+      return name;
+    }
 
     function cardPower(c) { return c.rank * 4 + c.suit; }
     function cardLabel(c) { return RANKS[c.rank] + SUITS[c.suit].sym; }
@@ -215,53 +566,60 @@
       return d;
     }
 
-    // Valid combos: single, pair, trips, quads, straight (3+ cards, no 2s)
     function evaluateCombo(cards) {
       if (!cards || !cards.length) return null;
       const sorted = [...cards].sort((a, b) => cardPower(a) - cardPower(b));
       const n = sorted.length;
-      const allSameRank = sorted.every(c => c.rank === sorted[0].rank);
-
+      const sameRank = sorted.every(c => c.rank === sorted[0].rank);
       if (n === 1) return { type: 'single', len: 1, power: cardPower(sorted[0]), cards: sorted };
-      if (n === 2 && allSameRank) return { type: 'pair', len: 2, power: cardPower(sorted[n - 1]), cards: sorted };
-      if (n === 3 && allSameRank) return { type: 'trips', len: 3, power: cardPower(sorted[n - 1]), cards: sorted };
-      if (n === 4 && allSameRank) return { type: 'quads', len: 4, power: cardPower(sorted[n - 1]), cards: sorted };
-
+      if (n === 2 && sameRank) return { type: 'pair', len: 2, power: cardPower(sorted[n - 1]), cards: sorted };
+      if (n === 3 && sameRank) return { type: 'trips', len: 3, power: cardPower(sorted[n - 1]), cards: sorted };
+      if (n === 4 && sameRank) return { type: 'quads', len: 4, power: cardPower(sorted[n - 1]), cards: sorted };
       if (n >= 3) {
-        const noTwos = sorted.every(c => c.rank < 12); // 2 is index 12
+        const noTwos = sorted.every(c => c.rank < 12);
         const consecutive = sorted.every((c, i) => i === 0 || c.rank === sorted[i - 1].rank + 1);
-        if (noTwos && consecutive) {
-          return { type: 'straight', len: n, power: cardPower(sorted[n - 1]), cards: sorted };
-        }
+        if (noTwos && consecutive) return { type: 'straight', len: n, power: cardPower(sorted[n - 1]), cards: sorted };
       }
       return null;
     }
 
-    function canBeat(combo, currentPile) {
+    function canBeat(combo, pile) {
       if (!combo) return false;
-      if (!currentPile) return true;
-      return combo.type === currentPile.type &&
-             combo.len === currentPile.len &&
-             combo.power > currentPile.power;
+      if (!pile) return true;
+      return combo.type === pile.type && combo.len === pile.len && combo.power > pile.power;
     }
 
-    // Local Solo/Bot engine
-    let ws = null;
-    let state = null;
-    let selected = new Set();
+    function showGame(modeLabel, roomCode = '') {
+      $('lobby').style.display = 'none';
+      $('game').classList.add('active');
+      $('modePill').textContent = modeLabel;
+      if (roomCode) {
+        $('roomPill').textContent = `Room ${roomCode}`;
+        $('roomPill').style.display = 'inline-block';
+      } else {
+        $('roomPill').style.display = 'none';
+      }
+    }
 
-    const $ = id => document.getElementById(id);
+    $('lobbyBtn').onclick = () => {
+      clearTimeout(botTimer);
+      if (ws) { ws.close(); ws = null; }
+      $('game').classList.remove('active');
+      $('lobby').style.display = 'flex';
+    };
 
-    $('mode').addEventListener('change', () => {
-      $('roomCode').style.display = $('mode').value === 'online' ? 'inline-block' : 'none';
-    });
-
-    function startLocalGame() {
-      const count = Number($('playerCount').value);
+    function startSoloGame() {
+      const name = getDisplayName();
+      if (!name) return;
+      clearTimeout(botTimer);
+      const bots = Number($('botCount').value);
+      const speed = Number($('botSpeed').value);
+      const total = bots + 1;
       const deck = createDeck();
-      const players = Array.from({ length: count }, (_, i) => ({
+
+      const players = Array.from({ length: total }, (_, i) => ({
         id: i,
-        name: i === 0 ? 'You' : `Bot ${i}`,
+        name: i === 0 ? name : `Bot ${i}`,
         isBot: i !== 0,
         hand: deck.slice(i * 13, (i + 1) * 13).sort((a, b) => cardPower(a) - cardPower(b)),
         score: 0,
@@ -269,7 +627,6 @@
         passed: false
       }));
 
-      // Lowest card overall starts and must be played on trick 1
       let starter = 0;
       let lowest = Infinity;
       players.forEach((p, i) => {
@@ -279,20 +636,19 @@
 
       state = {
         players,
+        botSpeed: speed,
         turn: starter,
         control: starter,
         pile: null,
         mustIncludeLowest: true,
         lowestCardPower: lowest,
-        message: `${players[starter].name} must lead with ${cardLabel(players[starter].hand[0])}.`
+        gameOver: false,
+        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])}.`
       };
       selected.clear();
+      showGame(`Solo vs ${bots} Bot${bots > 1 ? 's' : ''}`);
       render();
-      if (state.players[state.turn].isBot) setTimeout(botStep, 650);
-    }
-
-    function alivePlayers() {
-      return state.players.filter(p => !p.eliminated);
+      scheduleBotIfNeeded();
     }
 
     function nextAliveTurn(from) {
@@ -305,20 +661,19 @@
       return -1;
     }
 
-    function resolveRoundEnd(winnerIdx) {
+    function resolveRound(winnerIdx) {
       const winner = state.players[winnerIdx];
       state.players.forEach((p, i) => {
         if (p.eliminated || i === winnerIdx) return;
         p.score += p.hand.length;
         if (p.score >= 13) p.eliminated = true;
       });
-      const remaining = alivePlayers();
-      if (remaining.length <= 1) {
+      const alive = state.players.filter(p => !p.eliminated);
+      if (alive.length <= 1) {
         state.gameOver = true;
-        state.message = `Game Over! ${remaining[0]?.name ?? winner.name} wins!`;
+        state.message = `Game Over! ${alive[0]?.name ?? winner.name} wins!`;
         return;
       }
-      // Redeal for remaining players
       const deck = createDeck();
       let cursor = 0;
       state.players.forEach(p => {
@@ -349,80 +704,81 @@
       const p = state.players[playerIdx];
       const combo = evaluateCombo(cards);
       if (!combo || !canBeat(combo, state.pile)) return false;
-
       if (state.mustIncludeLowest && playerIdx === state.control) {
         if (!combo.cards.some(c => cardPower(c) === state.lowestCardPower)) return false;
       }
-
-      const usedKeys = new Set(combo.cards.map(cardPower));
-      p.hand = p.hand.filter(c => !usedKeys.has(cardPower(c)));
+      const used = new Set(combo.cards.map(cardPower));
+      p.hand = p.hand.filter(c => !used.has(cardPower(c)));
       state.pile = combo;
       state.control = playerIdx;
       state.mustIncludeLowest = false;
       state.players.forEach(pl => pl.passed = false);
       state.message = `${p.name} played ${combo.cards.map(cardLabel).join(' ')}.`;
+      playTone(580, 0.08);
 
       if (p.hand.length === 0) {
-        resolveRoundEnd(playerIdx);
+        resolveRound(playerIdx);
         render();
-        if (!state.gameOver && state.players[state.turn].isBot) setTimeout(botStep, 900);
+        scheduleBotIfNeeded();
         return true;
       }
-
       const next = nextAliveTurn(playerIdx);
       state.turn = next === -1 ? playerIdx : next;
       render();
-      if (state.players[state.turn].isBot) setTimeout(botStep, 650);
+      scheduleBotIfNeeded();
       return true;
     }
 
     function submitPass(playerIdx) {
       if (!state.pile || state.turn === state.control) return;
-      const p = state.players[playerIdx];
-      p.passed = true;
-      state.message = `${p.name} passed.`;
+      state.players[playerIdx].passed = true;
+      state.message = `${state.players[playerIdx].name} passed.`;
+      playTone(340, 0.07);
 
-      const active = alivePlayers().filter(pl => !pl.passed);
+      const active = state.players.filter(p => !p.eliminated && !p.passed);
       if (active.length <= 1) {
         state.pile = null;
         state.turn = state.control;
-        state.players.forEach(pl => pl.passed = false);
-        state.message = `${state.players[state.control].name} wins control!`;
+        state.players.forEach(p => p.passed = false);
+        state.message = `${state.players[state.control].name} takes control.`;
       } else {
         state.turn = nextAliveTurn(playerIdx);
       }
       render();
-      if (state.players[state.turn].isBot) setTimeout(botStep, 650);
+      scheduleBotIfNeeded();
     }
 
-    function botStep() {
+    function scheduleBotIfNeeded() {
+      clearTimeout(botTimer);
       if (!state || state.gameOver) return;
-      const idx = state.turn;
-      const bot = state.players[idx];
-      if (!bot.isBot || bot.eliminated) return;
-
-      // Try lowest valid single, then pair if leading
-      const candidates = [];
-      for (const c of bot.hand) candidates.push([c]);
-      for (let i = 0; i < bot.hand.length; i++) {
-        for (let j = i + 1; j < bot.hand.length; j++) {
-          if (bot.hand[i].rank === bot.hand[j].rank) candidates.push([bot.hand[i], bot.hand[j]]);
+      const p = state.players[state.turn];
+      if (!p || !p.isBot || p.eliminated) return;
+      botTimer = setTimeout(() => {
+        const candidates = [];
+        for (const c of p.hand) candidates.push([c]);
+        for (let i = 0; i < p.hand.length; i++) {
+          for (let j = i + 1; j < p.hand.length; j++) {
+            if (p.hand[i].rank === p.hand[j].rank) candidates.push([p.hand[i], p.hand[j]]);
+          }
         }
-      }
-      const valid = candidates
-        .map(evaluateCombo)
-        .filter(combo => canBeat(combo, state.pile))
-        .filter(combo => !state.mustIncludeLowest || combo.cards.some(c => cardPower(c) === state.lowestCardPower))
-        .sort((a, b) => a.power - b.power);
+        const valid = candidates
+          .map(evaluateCombo)
+          .filter(cb => canBeat(cb, state.pile))
+          .filter(cb => !state.mustIncludeLowest || cb.cards.some(c => cardPower(c) === state.lowestCardPower))
+          .sort((a, b) => a.power - b.power);
 
-      if (valid.length > 0) {
-        submitPlay(idx, valid[0].cards);
-      } else if (state.pile && idx !== state.control) {
-        submitPass(idx);
-      } else {
-        // Fallback if forced lead cannot use single/pair
-        submitPlay(idx, [bot.hand[0]]);
-      }
+        if (valid.length) submitPlay(state.turn, valid[0].cards);
+        else if (state.pile && state.turn !== state.control) submitPass(state.turn);
+        else submitPlay(state.turn, [p.hand[0]]);
+      }, state.botSpeed || 2000);
+    }
+
+    function makeCardEl(c, isSelected) {
+      const s = SUITS[c.suit];
+      const el = document.createElement('div');
+      el.className = `card ${s.red ? 'red' : ''} ${isSelected ? 'selected' : ''}`;
+      el.innerHTML = `<div class="top">${RANKS[c.rank]}${s.sym}</div><div class="mid">${s.sym}</div><div class="bot">${RANKS[c.rank]}</div>`;
+      return el;
     }
 
     function render() {
@@ -437,14 +793,12 @@
         oppEl.appendChild(div);
       });
 
-      $('status').textContent = state.message;
+      $('statusBanner').textContent = state.message;
       const pileEl = $('pile');
       pileEl.innerHTML = '';
-      if (state.pile) {
-        state.pile.cards.forEach(c => pileEl.appendChild(makeCardEl(c, false)));
-      }
+      if (state.pile) state.pile.cards.forEach(c => pileEl.appendChild(makeCardEl(c, false)));
 
-      $('playerInfo').textContent = `You • ${me.hand.length} cards • ${me.score}/13 pts`;
+      $('myStats').textContent = `${me.name} • ${me.hand.length} cards • ${me.score}/13 pts`;
 
       const handEl = $('hand');
       handEl.innerHTML = '';
@@ -454,6 +808,7 @@
         el.onclick = () => {
           if (selected.has(key)) selected.delete(key);
           else selected.add(key);
+          playTone(740, 0.04);
           render();
         };
         handEl.appendChild(el);
@@ -461,56 +816,56 @@
 
       const myCards = me.hand.filter(c => selected.has(cardPower(c)));
       const combo = evaluateCombo(myCards);
-      const isMyTurn = !state.gameOver && !me.eliminated && state.turn === 0;
-      const validPlay = isMyTurn && canBeat(combo, state.pile) &&
+      const myTurn = !state.gameOver && !me.eliminated && state.turn === 0;
+      const valid = myTurn && canBeat(combo, state.pile) &&
         (!state.mustIncludeLowest || myCards.some(c => cardPower(c) === state.lowestCardPower));
 
-      $('comboHint').textContent = combo ? `${combo.type} (${combo.len})` : 'Select a valid combo';
-      $('playBtn').disabled = !validPlay;
-      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === 0;
-    }
-
-    function makeCardEl(c, isSelected) {
-      const s = SUITS[c.suit];
-      const div = document.createElement('div');
-      div.className = `card ${s.red ? 'red' : ''} ${isSelected ? 'selected' : ''}`;
-      div.innerHTML = `<div class="top">${RANKS[c.rank]}${s.sym}</div><div class="mid">${s.sym}</div><div class="bot">${RANKS[c.rank]}</div>`;
-      return div;
+      $('comboLabel').textContent = combo ? `${combo.type} (${combo.len})` : 'Select cards to play';
+      $('playBtn').disabled = !valid;
+      $('passBtn').disabled = !myTurn || !state.pile || state.control === 0;
     }
 
     $('playBtn').onclick = () => {
       const me = state.players[0];
       const cards = me.hand.filter(c => selected.has(cardPower(c)));
-      if (ws && ws.readyState === 1) {
-        ws.send(JSON.stringify({ type: 'play', cards }));
-      } else if (submitPlay(0, cards)) {
-        selected.clear();
-        render();
-      }
+      if (submitPlay(0, cards)) { selected.clear(); render(); }
     };
-
-    $('passBtn').onclick = () => {
-      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pass' }));
-      else submitPass(0);
-    };
-
+    $('passBtn').onclick = () => submitPass(0);
     $('clearBtn').onclick = () => { selected.clear(); render(); };
+    $('startSoloBtn').onclick = startSoloGame;
 
-    $('startBtn').onclick = () => {
-      if ($('mode').value === 'solo') {
-        if (ws) { ws.close(); ws = null; }
-        startLocalGame();
-      } else {
-        const room = ($('roomCode').value || 'ROOM1').toUpperCase();
-        const count = Number($('playerCount').value);
-        if (ws) ws.close();
-        ws = new WebSocket(`ws://${location.hostname || 'localhost'}:8080`);
-        ws.onopen = () => ws.send(JSON.stringify({ type: 'join', room, desiredPlayers: count }));
-        ws.onmessage = ev => {
-          const msg = JSON.parse(ev.data);
-          if (msg.type === 'state') { state = msg.state; render(); }
-        };
-      }
+    function connectOnline(action, code, maxPlayers) {
+      const name = getDisplayName();
+      if (!name) return;
+      if (ws) ws.close();
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
+      ws = new WebSocket(url);
+
+      showGame('Online', code);
+      $('statusBanner').textContent = `Connecting to room ${code}...`;
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: action, name, room: code, maxPlayers }));
+      };
+      ws.onmessage = ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'state') { state = msg.state; render(); }
+        if (msg.type === 'error') $('statusBanner').textContent = msg.message;
+      };
+      ws.onerror = () => {
+        $('statusBanner').textContent = 'WebSocket server unreachable — run server.js or play vs AI Bots.';
+      };
+    }
+
+    $('createRoomBtn').onclick = () => {
+      const code = Math.random().toString(36).slice(2, 7).toUpperCase();
+      connectOnline('create', code, Number($('maxPlayers').value));
+    };
+    $('joinRoomBtn').onclick = () => {
+      const code = $('joinCode').value.trim().toUpperCase();
+      if (!code) { $('lobbyError').textContent = 'Enter a room code to join.'; return; }
+      connectOnline('join', code);
     };
   </script>
 </body>
