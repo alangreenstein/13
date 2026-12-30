@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>13 Card Game</title>
+  <style>
+    :root {
+      --felt: #0f4c3a;
+      --felt-dark: #093226;
+      --panel: rgba(6, 26, 20, 0.85);
+      --card: #ffffff;
+      --red: #c62828;
+      --ink: #141817;
+      --accent: #f4b400;
+      --text: #f3f7f5;
+      --muted: #a7bdb4;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 25%, var(--felt), var(--felt-dark));
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--panel);
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      font-size: 12px;
+    }
+    .controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    select, input, button {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    select, input { background: #18362d; color: var(--text); width: auto; }
+    input { width: 78px; }
+    button { cursor: pointer; background: var(--accent); color: #111; }
+    button.secondary { background: #264d41; color: var(--text); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .opponents {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 8px 10px 0;
+    }
+    .opp {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 6px 8px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .opp.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .opp.out { opacity: 0.45; text-decoration: line-through; }
+
+    .table {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 8px;
+      min-height: 0;
+    }
+    .status {
+      font-size: 13px;
+      background: var(--panel);
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-align: center;
+      max-width: 95%;
+    }
+    .pile {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      min-height: 92px;
+      align-items: center;
+    }
+
+    .card {
+      width: 56px;
+      height: 82px;
+      border-radius: 8px;
+      background: var(--card);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px;
+      font-weight: 700;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.35);
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .card.red { color: var(--red); }
+    .card .top { font-size: 14px; line-height: 1; }
+    .card .mid { font-size: 22px; text-align: center; line-height: 1; }
+    .card .bot { font-size: 12px; transform: rotate(180deg); line-height: 1; }
+
+    .hand-wrap {
+      background: var(--panel);
+      border-top: 1px solid rgba(255,255,255,0.14);
+      padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    }
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .hand {
+      display: flex;
+      overflow-x: auto;
+      gap: 6px;
+      padding: 12px 2px 6px;
+      scrollbar-width: none;
+    }
+    .hand::-webkit-scrollbar { display: none; }
+    .hand .card {
+      width: 64px;
+      height: 94px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+    .hand .card.selected {
+      transform: translateY(-12px);
+      box-shadow: 0 0 0 3px var(--accent), 0 8px 14px rgba(0,0,0,0.45);
+    }
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .actions button { padding: 12px 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>13</strong>
+    <div class="controls">
+      <select id="mode">
+        <option value="solo">Bots (Solo)</option>
+        <option value="online">Online Room</option>
+      </select>
+      <select id="playerCount">
+        <option value="4" selected>4 Players</option>
+        <option value="3">3 Players</option>
+        <option value="2">2 Players</option>
+      </select>
+      <input id="roomCode" placeholder="ROOM" maxlength="6" style="display:none" />
+      <button id="startBtn">New Game</button>
+    </div>
+  </header>
+
+  <div class="opponents" id="opponents"></div>
+
+  <main class="table">
+    <div class="status" id="status">Tap New Game to start.</div>
+    <div class="pile" id="pile"></div>
+  </main>
+
+  <section class="hand-wrap">
+    <div class="meta">
+      <span id="playerInfo">You • 0 pts</span>
+      <span id="comboHint">Select a valid combo</span>
+    </div>
+    <div class="hand" id="hand"></div>
+    <div class="actions">
+      <button id="playBtn" disabled>Play</button>
+      <button id="passBtn" class="secondary" disabled>Pass</button>
+      <button id="clearBtn" class="secondary">Clear</button>
+    </div>
+  </section>
+
+  <script>
+    // Rank order: 3 (lowest) .. A, 2 (highest). Suit order: Clubs(0) < Spades(1) < Diamonds(2) < Hearts(3)
+    const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
+    const SUITS = [
+      { id: 0, sym: '♣', red: false },
+      { id: 1, sym: '♠', red: false },
+      { id: 2, sym: '♦', red: true },
+      { id: 3, sym: '♥', red: true }
+    ];
+
+    function cardPower(c) { return c.rank * 4 + c.suit; }
+    function cardLabel(c) { return RANKS[c.rank] + SUITS[c.suit].sym; }
+
+    function createDeck() {
+      const d = [];
+      for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) d.push({ rank: r, suit: s });
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    }
+
+    // Valid combos: single, pair, trips, quads, straight (3+ cards, no 2s)
+    function evaluateCombo(cards) {
+      if (!cards || !cards.length) return null;
+      const sorted = [...cards].sort((a, b) => cardPower(a) - cardPower(b));
+      const n = sorted.length;
+      const allSameRank = sorted.every(c => c.rank === sorted[0].rank);
+
+      if (n === 1) return { type: 'single', len: 1, power: cardPower(sorted[0]), cards: sorted };
+      if (n === 2 && allSameRank) return { type: 'pair', len: 2, power: cardPower(sorted[n - 1]), cards: sorted };
+      if (n === 3 && allSameRank) return { type: 'trips', len: 3, power: cardPower(sorted[n - 1]), cards: sorted };
+      if (n === 4 && allSameRank) return { type: 'quads', len: 4, power: cardPower(sorted[n - 1]), cards: sorted };
+
+      if (n >= 3) {
+        const noTwos = sorted.every(c => c.rank < 12); // 2 is index 12
+        const consecutive = sorted.every((c, i) => i === 0 || c.rank === sorted[i - 1].rank + 1);
+        if (noTwos && consecutive) {
+          return { type: 'straight', len: n, power: cardPower(sorted[n - 1]), cards: sorted };
+        }
+      }
+      return null;
+    }
+
+    function canBeat(combo, currentPile) {
+      if (!combo) return false;
+      if (!currentPile) return true;
+      return combo.type === currentPile.type &&
+             combo.len === currentPile.len &&
+             combo.power > currentPile.power;
+    }
+
+    // Local Solo/Bot engine
+    let ws = null;
+    let state = null;
+    let selected = new Set();
+
+    const $ = id => document.getElementById(id);
+
+    $('mode').addEventListener('change', () => {
+      $('roomCode').style.display = $('mode').value === 'online' ? 'inline-block' : 'none';
+    });
+
+    function startLocalGame() {
+      const count = Number($('playerCount').value);
+      const deck = createDeck();
+      const players = Array.from({ length: count }, (_, i) => ({
+        id: i,
+        name: i === 0 ? 'You' : `Bot ${i}`,
+        isBot: i !== 0,
+        hand: deck.slice(i * 13, (i + 1) * 13).sort((a, b) => cardPower(a) - cardPower(b)),
+        score: 0,
+        eliminated: false,
+        passed: false
+      }));
+
+      // Lowest card overall starts and must be played on trick 1
+      let starter = 0;
+      let lowest = Infinity;
+      players.forEach((p, i) => {
+        const minP = Math.min(...p.hand.map(cardPower));
+        if (minP < lowest) { lowest = minP; starter = i; }
+      });
+
+      state = {
+        players,
+        turn: starter,
+        control: starter,
+        pile: null,
+        mustIncludeLowest: true,
+        lowestCardPower: lowest,
+        message: `${players[starter].name} must lead with ${cardLabel(players[starter].hand[0])}.`
+      };
+      selected.clear();
+      render();
+      if (state.players[state.turn].isBot) setTimeout(botStep, 650);
+    }
+
+    function alivePlayers() {
+      return state.players.filter(p => !p.eliminated);
+    }
+
+    function nextAliveTurn(from) {
+      const n = state.players.length;
+      for (let step = 1; step <= n; step++) {
+        const idx = (from + step) % n;
+        const p = state.players[idx];
+        if (!p.eliminated && !p.passed) return idx;
+      }
+      return -1;
+    }
+
+    function resolveRoundEnd(winnerIdx) {
+      const winner = state.players[winnerIdx];
+      state.players.forEach((p, i) => {
+        if (p.eliminated || i === winnerIdx) return;
+        p.score += p.hand.length;
+        if (p.score >= 13) p.eliminated = true;
+      });
+      const remaining = alivePlayers();
+      if (remaining.length <= 1) {
+        state.gameOver = true;
+        state.message = `Game Over! ${remaining[0]?.name ?? winner.name} wins!`;
+        return;
+      }
+      // Redeal for remaining players
+      const deck = createDeck();
+      let cursor = 0;
+      state.players.forEach(p => {
+        p.passed = false;
+        if (!p.eliminated) {
+          p.hand = deck.slice(cursor, cursor + 13).sort((a, b) => cardPower(a) - cardPower(b));
+          cursor += 13;
+        } else {
+          p.hand = [];
+        }
+      });
+      let starter = state.players.findIndex(p => !p.eliminated);
+      let lowest = Infinity;
+      state.players.forEach((p, i) => {
+        if (p.eliminated) return;
+        const minP = Math.min(...p.hand.map(cardPower));
+        if (minP < lowest) { lowest = minP; starter = i; }
+      });
+      state.pile = null;
+      state.turn = starter;
+      state.control = starter;
+      state.mustIncludeLowest = true;
+      state.lowestCardPower = lowest;
+      state.message = `${winner.name} cleared their hand! New deal — ${state.players[starter].name} leads.`;
+    }
+
+    function submitPlay(playerIdx, cards) {
+      const p = state.players[playerIdx];
+      const combo = evaluateCombo(cards);
+      if (!combo || !canBeat(combo, state.pile)) return false;
+
+      if (state.mustIncludeLowest && playerIdx === state.control) {
+        if (!combo.cards.some(c => cardPower(c) === state.lowestCardPower)) return false;
+      }
+
+      const usedKeys = new Set(combo.cards.map(cardPower));
+      p.hand = p.hand.filter(c => !usedKeys.has(cardPower(c)));
+      state.pile = combo;
+      state.control = playerIdx;
+      state.mustIncludeLowest = false;
+      state.players.forEach(pl => pl.passed = false);
+      state.message = `${p.name} played ${combo.cards.map(cardLabel).join(' ')}.`;
+
+      if (p.hand.length === 0) {
+        resolveRoundEnd(playerIdx);
+        render();
+        if (!state.gameOver && state.players[state.turn].isBot) setTimeout(botStep, 900);
+        return true;
+      }
+
+      const next = nextAliveTurn(playerIdx);
+      state.turn = next === -1 ? playerIdx : next;
+      render();
+      if (state.players[state.turn].isBot) setTimeout(botStep, 650);
+      return true;
+    }
+
+    function submitPass(playerIdx) {
+      if (!state.pile || state.turn === state.control) return;
+      const p = state.players[playerIdx];
+      p.passed = true;
+      state.message = `${p.name} passed.`;
+
+      const active = alivePlayers().filter(pl => !pl.passed);
+      if (active.length <= 1) {
+        state.pile = null;
+        state.turn = state.control;
+        state.players.forEach(pl => pl.passed = false);
+        state.message = `${state.players[state.control].name} wins control!`;
+      } else {
+        state.turn = nextAliveTurn(playerIdx);
+      }
+      render();
+      if (state.players[state.turn].isBot) setTimeout(botStep, 650);
+    }
+
+    function botStep() {
+      if (!state || state.gameOver) return;
+      const idx = state.turn;
+      const bot = state.players[idx];
+      if (!bot.isBot || bot.eliminated) return;
+
+      // Try lowest valid single, then pair if leading
+      const candidates = [];
+      for (const c of bot.hand) candidates.push([c]);
+      for (let i = 0; i < bot.hand.length; i++) {
+        for (let j = i + 1; j < bot.hand.length; j++) {
+          if (bot.hand[i].rank === bot.hand[j].rank) candidates.push([bot.hand[i], bot.hand[j]]);
+        }
+      }
+      const valid = candidates
+        .map(evaluateCombo)
+        .filter(combo => canBeat(combo, state.pile))
+        .filter(combo => !state.mustIncludeLowest || combo.cards.some(c => cardPower(c) === state.lowestCardPower))
+        .sort((a, b) => a.power - b.power);
+
+      if (valid.length > 0) {
+        submitPlay(idx, valid[0].cards);
+      } else if (state.pile && idx !== state.control) {
+        submitPass(idx);
+      } else {
+        // Fallback if forced lead cannot use single/pair
+        submitPlay(idx, [bot.hand[0]]);
+      }
+    }
+
+    function render() {
+      if (!state) return;
+      const me = state.players[0];
+      const oppEl = $('opponents');
+      oppEl.innerHTML = '';
+      state.players.slice(1).forEach(p => {
+        const div = document.createElement('div');
+        div.className = `opp ${state.turn === p.id ? 'active' : ''} ${p.eliminated ? 'out' : ''}`;
+        div.textContent = `${p.name} • ${p.hand.length} cards • ${p.score} pts`;
+        oppEl.appendChild(div);
+      });
+
+      $('status').textContent = state.message;
+      const pileEl = $('pile');
+      pileEl.innerHTML = '';
+      if (state.pile) {
+        state.pile.cards.forEach(c => pileEl.appendChild(makeCardEl(c, false)));
+      }
+
+      $('playerInfo').textContent = `You • ${me.hand.length} cards • ${me.score}/13 pts`;
+
+      const handEl = $('hand');
+      handEl.innerHTML = '';
+      me.hand.forEach(c => {
+        const key = cardPower(c);
+        const el = makeCardEl(c, selected.has(key));
+        el.onclick = () => {
+          if (selected.has(key)) selected.delete(key);
+          else selected.add(key);
+          render();
+        };
+        handEl.appendChild(el);
+      });
+
+      const myCards = me.hand.filter(c => selected.has(cardPower(c)));
+      const combo = evaluateCombo(myCards);
+      const isMyTurn = !state.gameOver && !me.eliminated && state.turn === 0;
+      const validPlay = isMyTurn && canBeat(combo, state.pile) &&
+        (!state.mustIncludeLowest || myCards.some(c => cardPower(c) === state.lowestCardPower));
+
+      $('comboHint').textContent = combo ? `${combo.type} (${combo.len})` : 'Select a valid combo';
+      $('playBtn').disabled = !validPlay;
+      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === 0;
+    }
+
+    function makeCardEl(c, isSelected) {
+      const s = SUITS[c.suit];
+      const div = document.createElement('div');
+      div.className = `card ${s.red ? 'red' : ''} ${isSelected ? 'selected' : ''}`;
+      div.innerHTML = `<div class="top">${RANKS[c.rank]}${s.sym}</div><div class="mid">${s.sym}</div><div class="bot">${RANKS[c.rank]}</div>`;
+      return div;
+    }
+
+    $('playBtn').onclick = () => {
+      const me = state.players[0];
+      const cards = me.hand.filter(c => selected.has(cardPower(c)));
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: 'play', cards }));
+      } else if (submitPlay(0, cards)) {
+        selected.clear();
+        render();
+      }
+    };
+
+    $('passBtn').onclick = () => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'pass' }));
+      else submitPass(0);
+    };
+
+    $('clearBtn').onclick = () => { selected.clear(); render(); };
+
+    $('startBtn').onclick = () => {
+      if ($('mode').value === 'solo') {
+        if (ws) { ws.close(); ws = null; }
+        startLocalGame();
+      } else {
+        const room = ($('roomCode').value || 'ROOM1').toUpperCase();
+        const count = Number($('playerCount').value);
+        if (ws) ws.close();
+        ws = new WebSocket(`ws://${location.hostname || 'localhost'}:8080`);
+        ws.onopen = () => ws.send(JSON.stringify({ type: 'join', room, desiredPlayers: count }));
+        ws.onmessage = ev => {
+          const msg = JSON.parse(ev.data);
+          if (msg.type === 'state') { state = msg.state; render(); }
+        };
+      }
+    };
+  </script>
+</body>
+</html>
