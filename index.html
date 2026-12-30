@@ -243,6 +243,26 @@
       line-height: 1.65;
       font-size: 18px;
     }
+    #rulesModal .modal {
+      width: min(860px, 94vw);
+      scrollbar-width: thick;
+      scrollbar-color: #34d399 #05261c;
+    }
+    #rulesModal .modal::-webkit-scrollbar {
+      width: 18px;
+    }
+    #rulesModal .modal::-webkit-scrollbar-track {
+      background: #05261c;
+      border-radius: 10px;
+    }
+    #rulesModal .modal::-webkit-scrollbar-thumb {
+      background: #34d399;
+      border: 3px solid #05261c;
+      border-radius: 10px;
+    }
+    #rulesModal .modal::-webkit-scrollbar-thumb:hover {
+      background: #fbbf24;
+    }
     .rules-banner {
       padding-right: 42px;
       margin-bottom: 12px;
@@ -259,7 +279,7 @@
       display: flex;
       flex-direction: column;
       align-items: flex-start;
-      gap: 6px;
+      gap: 4px;
       margin-bottom: 12px;
       padding-right: 42px;
     }
@@ -273,13 +293,14 @@
     }
     .modal h3 { margin: 0; font-size: 24px; }
     .version-tag {
+      display: inline-block;
+      background: none;
+      border: none;
+      border-radius: 0;
+      padding: 0;
       font-size: 15px;
-      font-weight: 700;
+      font-weight: 600;
       color: var(--muted);
-      background: var(--input-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 999px;
-      padding: 4px 13px;
       white-space: nowrap;
     }
     .close-btn {
@@ -562,6 +583,42 @@
       .hand .card .top { font-size: 18px; }
       .hand .card .mid { font-size: 32px; }
     }
+
+    @media (max-width: 600px) {
+      .lobby { padding: 14px 12px 24px; gap: 12px; }
+      .lobby-hero h1 { font-size: 32px; }
+      .top-bar, .mode-card { padding: 14px; border-radius: 12px; }
+      .btn, input[type="text"], select { font-size: 16px; }
+
+      .room-heading { padding: 6px 8px; gap: 6px; }
+      .room-chip { padding: 6px 10px; font-size: 14px; }
+      .pill { padding: 4px 9px; font-size: 12px; }
+      .turn-badge { padding: 5px 11px; font-size: 12px; }
+
+      .top-boards { flex-direction: column; padding: 8px 10px 0; gap: 8px; }
+      .tally-sheet { width: 100%; max-width: 100%; overflow-x: auto; }
+      .tally-table { width: 100%; }
+      .tally-table th, .tally-table td { padding: 4px 6px; font-size: 14px; }
+
+      .table-center { padding: 8px 10px; gap: 8px; }
+      .status-banner { font-size: 15px; padding: 7px 14px; }
+      .pile { min-height: 118px; padding: 10px; gap: 6px; }
+
+      .card { width: 64px; height: 94px; padding: 5px; }
+      .card .top { font-size: 15px; }
+      .card .mid { font-size: 25px; }
+
+      .hand-dock { padding: 8px 10px calc(10px + env(safe-area-inset-bottom)); }
+      .hand-meta { font-size: 14px; gap: 8px; flex-wrap: wrap; }
+      .hand { padding: 14px 2px 4px; gap: 5px; }
+      .hand .card { width: 70px; height: 102px; }
+      .hand .card .top { font-size: 16px; }
+      .hand .card .mid { font-size: 28px; }
+      .action-row .btn { padding: 12px 6px; font-size: 15px; }
+
+      .modal { width: 96vw; max-height: 90dvh; padding: 16px; font-size: 16px; }
+      .rules-credit { font-size: 16px; }
+    }
   </style>
 </head>
 <body>
@@ -714,7 +771,7 @@
         <p class="rules-credit">PROGRAMMED BY ALAN GREENSTEIN. THANKS FOR PLAYING.</p>
       </div>
       <div class="rules-title-block">
-        <div class="version-tag">ver. 63012.07</div>
+        <div class="version-tag">ver. 63012.08</div>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <h4>Object &amp; Rankings</h4>
