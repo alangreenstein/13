@@ -230,6 +230,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
+      position: relative;
       width: min(580px, 100%);
       max-height: 85dvh;
       overflow-y: auto;
@@ -242,10 +243,11 @@
     }
     .modal-head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
       gap: 12px;
       margin-bottom: 12px;
+      padding-right: 36px;
     }
     .modal h3 { margin: 0; }
     .version-tag {
@@ -258,8 +260,25 @@
       padding: 3px 10px;
       white-space: nowrap;
     }
+    .close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--card-border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 20px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .close-btn:hover { background: #14533f; color: #fde68a; }
     .modal h4 { margin: 14px 0 6px; color: #fde68a; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
-    .modal ul { margin: 4px 0 12px; padding-left: 18px; color: var(--muted); }
+    .modal ul { margin: 4px 0 6px; padding-left: 18px; color: var(--muted); }
     .modal li { margin-bottom: 6px; }
 
     /* ---------------- GAME TABLE ---------------- */
@@ -292,11 +311,18 @@
       color: var(--muted);
     }
 
-    .opponents {
+    .top-boards {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      grid-template-columns: 1.35fr 1fr;
       gap: 8px;
       padding: 8px 12px 0;
+    }
+
+    .opponents {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 8px;
+      align-content: start;
     }
     .opp {
       background: var(--card-surface);
@@ -308,6 +334,35 @@
     }
     .opp.active { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber); }
     .opp.out { opacity: 0.45; text-decoration: line-through; }
+
+    .tally-sheet {
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+    .tally-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fde68a;
+      margin-bottom: 5px;
+    }
+    .tally-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .tally-table th, .tally-table td {
+      padding: 3px 5px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .tally-table th { color: var(--muted); font-size: 11px; }
+    .tally-table tr:last-child td { border-bottom: none; }
+    .tally-table tr.active-row td { color: #fde68a; font-weight: 700; }
+    .tally-table tr.out-row td { opacity: 0.5; text-decoration: line-through; }
 
     .table-center {
       flex: 1;
@@ -399,6 +454,7 @@
       .lobby { justify-content: flex-start; }
       .top-bar { grid-template-columns: 1fr; }
       .mode-grid { grid-template-columns: 1fr; }
+      .top-boards { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -426,7 +482,7 @@
     </div>
 
     <div class="mode-grid">
-      <!-- Card 1: AI Bots (1–3 bots only => 2–4 players) -->
+      <!-- Card 1: AI Bots (1–3 bots only => 2–4 players, default 1 Bot) -->
       <div class="mode-card">
         <div class="icon-badge icon-bot">🤖</div>
         <h2>Play vs AI Bots</h2>
@@ -435,24 +491,25 @@
           <div>
             <label class="field-label" for="botCount">Number of Bots</label>
             <select id="botCount">
-              <option value="1">1 Bot (2 Players)</option>
+              <option value="1" selected>1 Bot (2 Players)</option>
               <option value="2">2 Bots (3 Players)</option>
-              <option value="3" selected>3 Bots (4 Players)</option>
+              <option value="3">3 Bots (4 Players)</option>
             </select>
           </div>
           <div>
             <label class="field-label" for="botSpeed">Bot Play Speed</label>
             <select id="botSpeed">
-              <option value="900">Fast (0.9s)</option>
-              <option value="2000" selected>Normal (2.0s)</option>
-              <option value="3200">Slow (3.2s)</option>
+              <option value="800">0.8 s</option>
+              <option value="2000" selected>2 s</option>
+              <option value="3000">3 s</option>
+              <option value="4000">4 s</option>
             </select>
           </div>
           <button type="button" class="btn btn-amber" id="startSoloBtn">Start Solo Game</button>
         </div>
       </div>
 
-      <!-- Card 2: Create Online Room (2–4 players only) -->
+      <!-- Card 2: Create Online Room (2–4 players only, default 2 Players) -->
       <div class="mode-card">
         <div class="icon-badge icon-host">🌐</div>
         <h2>Create Online Room</h2>
@@ -461,9 +518,9 @@
           <div>
             <label class="field-label" for="maxPlayers">Max Players</label>
             <select id="maxPlayers">
-              <option value="2">2 Players</option>
+              <option value="2" selected>2 Players</option>
               <option value="3">3 Players</option>
-              <option value="4" selected>4 Players</option>
+              <option value="4">4 Players</option>
             </select>
           </div>
           <button type="button" class="btn btn-emerald" id="createRoomBtn">Create Room</button>
@@ -503,7 +560,23 @@
       <button type="button" class="btn btn-ghost" style="width:auto;padding:7px 12px" id="lobbyBtn">Lobby</button>
     </header>
 
-    <div class="opponents" id="opponents"></div>
+    <div class="top-boards">
+      <div class="opponents" id="opponents"></div>
+      <aside class="tally-sheet" aria-label="Score Tally Sheet">
+        <div class="tally-title">Tally Sheet (Eliminated at 13 pts)</div>
+        <table class="tally-table">
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Points</th>
+              <th>Cards Left</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tallyBody"></tbody>
+        </table>
+      </aside>
+    </div>
 
     <main class="table-center">
       <div class="status-banner" id="statusBanner">Waiting...</div>
@@ -527,9 +600,10 @@
   <!-- RULES MODAL -->
   <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div class="modal">
+      <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="modal-head">
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
-        <span class="version-tag">ver. 63012.01</span>
+        <span class="version-tag">ver. 63012.02</span>
       </div>
       <h4>Object &amp; Rankings</h4>
       <ul>
@@ -551,7 +625,6 @@
         <li>When a player plays all 13 cards, each remaining player adds 1 point per card left in their hand to their score.</li>
         <li>Players are <strong>eliminated</strong> once they reach 13 points; the game ends when only one player remains under 13 points.</li>
       </ul>
-      <button type="button" class="btn btn-emerald" id="closeRulesBtn">Got It</button>
     </div>
   </div>
 
@@ -642,13 +715,13 @@
 
     function clampBotCount(n) {
       const v = Number(n);
-      if (!Number.isFinite(v)) return 3;
+      if (!Number.isFinite(v)) return 1;
       return Math.min(3, Math.max(1, Math.round(v)));
     }
 
     function clampPlayerCount(n) {
       const v = Number(n);
-      if (!Number.isFinite(v)) return 4;
+      if (!Number.isFinite(v)) return 2;
       return Math.min(4, Math.max(2, Math.round(v)));
     }
 
@@ -692,10 +765,8 @@
       const combos = [];
       const sorted = [...hand].sort((a, b) => cardPower(a) - cardPower(b));
 
-      // Singles
       for (const c of sorted) combos.push(evaluateCombo([c]));
 
-      // Pairs, trips, quads
       const byRank = new Map();
       for (const c of sorted) {
         if (!byRank.has(c.rank)) byRank.set(c.rank, []);
@@ -707,7 +778,6 @@
         if (group.length === 4) combos.push(evaluateCombo(group));
       }
 
-      // Straights (3+ cards, no 2s)
       const ranks = [...byRank.keys()].filter(r => r < 12).sort((a, b) => a - b);
       for (let i = 0; i < ranks.length; i++) {
         const run = [byRank.get(ranks[i])[0]];
@@ -896,7 +966,6 @@
           .filter(cb => canBeat(cb, state.pile))
           .filter(cb => !state.mustIncludeLowest || cb.cards.some(c => cardPower(c) === state.lowestCardPower))
           .sort((a, b) => {
-            // Prefer clearing straights/multi-card combos when leading
             if (!state.pile && b.len !== a.len) return b.len - a.len;
             return a.power - b.power;
           });
@@ -904,7 +973,7 @@
         if (valid.length) submitPlay(state.turn, valid[0].cards);
         else if (state.pile && state.turn !== state.control) submitPass(state.turn);
         else submitPlay(state.turn, [p.hand[0]]);
-      }, state.botSpeed || 2000);
+      }, state.botSpeed ?? 2000);
     }
 
     function makeCardEl(c, isSelected) {
@@ -928,6 +997,16 @@
         div.className = `opp ${state.turn === p.id ? 'active' : ''} ${p.eliminated ? 'out' : ''}`;
         div.textContent = `${p.name} • ${p.hand.length} cards • ${p.score} pts`;
         oppEl.appendChild(div);
+      });
+
+      const tallyBody = $('tallyBody');
+      tallyBody.innerHTML = '';
+      state.players.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.className = `${state.turn === p.id && !state.gameOver ? 'active-row' : ''} ${p.eliminated ? 'out-row' : ''}`;
+        const statusText = p.eliminated ? 'Out' : (p.passed ? 'Passed' : 'In');
+        tr.innerHTML = `<td>${p.name}</td><td>${p.score}</td><td>${p.hand.length}</td><td>${statusText}</td>`;
+        tallyBody.appendChild(tr);
       });
 
       $('statusBanner').textContent = state.message;
@@ -1010,7 +1089,7 @@
         $('joinCode').focus();
         return;
       }
-      connectOnline('join', code, 4);
+      connectOnline('join', code, 2);
     };
   </script>
 </body>
