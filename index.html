@@ -47,9 +47,7 @@
       gap: 18px;
     }
 
-    .lobby-hero {
-      text-align: center;
-    }
+    .lobby-hero { text-align: center; }
     .lobby-kicker {
       display: inline-block;
       font-size: 11px;
@@ -67,7 +65,6 @@
       margin: 0;
       font-size: clamp(28px, 5vw, 42px);
       font-family: Georgia, "Times New Roman", serif;
-      letter-spacing: -0.01em;
     }
 
     .top-bar {
@@ -102,9 +99,7 @@
       font-size: 14px;
       outline: none;
     }
-    input[type="text"]:focus, select:focus {
-      border-color: var(--emerald);
-    }
+    input[type="text"]:focus, select:focus { border-color: var(--emerald); }
     input.invalid {
       border-color: var(--danger);
       box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.28);
@@ -171,17 +166,8 @@
     .icon-host { background: rgba(16, 185, 129, 0.18); color: #34d399; }
     .icon-join { background: rgba(236, 72, 153, 0.2); color: #f472b6; }
 
-    .mode-card h2 {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-    }
-    .mode-card p {
-      margin: 0;
-      font-size: 13px;
-      line-height: 1.45;
-      color: var(--muted);
-    }
+    .mode-card h2 { margin: 0; font-size: 18px; font-weight: 700; }
+    .mode-card p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
     .mode-fields {
       display: flex;
       flex-direction: column;
@@ -198,7 +184,7 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.08s ease, filter 0.15s ease;
+      transition: transform 0.08s ease;
     }
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -215,10 +201,7 @@
       font-weight: 600;
     }
 
-    .rules-link-wrap {
-      text-align: center;
-      margin-top: 2px;
-    }
+    .rules-link-wrap { text-align: center; margin-top: 2px; }
     .rules-link {
       background: none;
       border: none;
@@ -242,19 +225,20 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: min(560px, 100%);
+      width: min(580px, 100%);
       max-height: 85dvh;
       overflow-y: auto;
       background: var(--card-surface);
       border: 1px solid var(--card-border);
       border-radius: 16px;
-      padding: 20px;
-      line-height: 1.5;
+      padding: 22px;
+      line-height: 1.55;
       font-size: 14px;
     }
-    .modal h3 { margin: 0 0 10px; }
-    .modal ul { margin: 6px 0 14px; padding-left: 18px; color: var(--muted); }
-    .modal li { margin-bottom: 5px; }
+    .modal h3 { margin: 0 0 12px; }
+    .modal h4 { margin: 14px 0 6px; color: #fde68a; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .modal ul { margin: 4px 0 12px; padding-left: 18px; color: var(--muted); }
+    .modal li { margin-bottom: 6px; }
 
     /* ---------------- GAME TABLE ---------------- */
     .game {
@@ -420,11 +404,11 @@
     </div>
 
     <div class="mode-grid">
-      <!-- Card 1: AI Bots (1–3 bots => 2–4 players) -->
+      <!-- Card 1: AI Bots (1–3 bots only => 2–4 players) -->
       <div class="mode-card">
         <div class="icon-badge icon-bot">🤖</div>
         <h2>Play vs AI Bots</h2>
-        <p>Jump right into a local 2–4 player match against smart AI opponents.</p>
+        <p>Jump right into a local match against 1–3 AI bots (2–4 players total).</p>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="botCount">Number of Bots</label>
@@ -450,7 +434,7 @@
       <div class="mode-card">
         <div class="icon-badge icon-host">🌐</div>
         <h2>Create Online Room</h2>
-        <p>Host a real-time 2–4 player multiplayer room and share the code with friends.</p>
+        <p>Host a real-time multiplayer room for 2–4 players and share the code.</p>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="maxPlayers">Max Players</label>
@@ -518,18 +502,30 @@
     </footer>
   </section>
 
-  <!-- RULES MODAL -->
+  <!-- RULES MODAL (EXACT UPLOADED "13" RULES) -->
   <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div class="modal">
-      <h3 id="rulesTitle">13 Card Game — Rules &amp; Scoring</h3>
+      <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
+      <h4>Setup &amp; Rankings</h4>
       <ul>
-        <li><strong>Players:</strong> Strictly 2–4 players, 13 cards each.</li>
+        <li><strong>Players:</strong> 2–4 players, 13 cards dealt to each player.</li>
         <li><strong>Suit Order:</strong> Hearts (♥) &gt; Diamonds (♦) &gt; Spades (♠) &gt; Clubs (♣).</li>
-        <li><strong>Rank Order:</strong> 2♥ is highest; 3♣ is lowest.</li>
-        <li><strong>Opening Lead:</strong> Lowest card holder leads and must include that lowest card in the first play.</li>
-        <li><strong>Valid Combos:</strong> Single, pair, 3/4 of a kind, or 3+ card straight (no 2s in straights).</li>
-        <li><strong>Control &amp; Passing:</strong> Beat the previous play with the same count/type, or pass. Last player to play regains control.</li>
-        <li><strong>Scoring &amp; Elimination:</strong> Each remaining card in opponents' hands adds 1 point when someone clears all 13 cards. Players at 13+ points are eliminated; last player under 13 wins.</li>
+        <li><strong>Card Extremes:</strong> 2 of Hearts is the highest card; 3 of Clubs is the lowest card.</li>
+        <li><strong>Object:</strong> Be the first to get rid of all 13 cards, and be the last player remaining with fewer than 13 points.</li>
+      </ul>
+      <h4>Play</h4>
+      <ul>
+        <li><strong>Opening Lead:</strong> The player with 3♣ goes first. If no one has 3♣, the lowest card (3, 4, … by suit order) goes first and <strong>must</strong> be played in the first play of a new game.</li>
+        <li><strong>Valid Discards:</strong> The leader or player in “control” may play any single card, pair, 3 or 4 of a kind, or a 3+ card straight.</li>
+        <li><strong>Beating a Play:</strong> The next player must play the same number of cards and beat the previous discard (higher sequence, or same sequence with a higher suit on the highest card).</li>
+        <li><strong>Passing:</strong> A player may pass if they cannot beat the discard or for strategy.</li>
+        <li><strong>Control:</strong> If no one can beat the previous play, control returns to the player who played those cards.</li>
+      </ul>
+      <h4>Scoring &amp; Elimination</h4>
+      <ul>
+        <li>Each remaining card counts as <strong>1 point</strong> regardless of rank or suit.</li>
+        <li>When a player plays all 13 cards, each remaining player adds 1 point per card left in their hand to their score.</li>
+        <li>Players are <strong>eliminated</strong> once they reach 13 points; the game ends when only one player remains under 13 points.</li>
       </ul>
       <button type="button" class="btn btn-emerald" id="closeRulesBtn">Got It</button>
     </div>
@@ -552,18 +548,30 @@
     let botTimer = null;
     let selected = new Set();
 
-    function playTone(freq = 520, duration = 0.08) {
+    function playSound(type) {
       if (!soundEnabled) return;
       try {
         audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
-        osc.frequency.value = freq;
-        gain.gain.value = 0.06;
+        const presets = {
+          select: { freq: 720, dur: 0.04, vol: 0.04 },
+          play:   { freq: 560, dur: 0.09, vol: 0.07 },
+          pass:   { freq: 310, dur: 0.08, vol: 0.05 },
+          win:    { freq: 880, dur: 0.22, vol: 0.08 },
+          error:  { freq: 190, dur: 0.14, vol: 0.06 }
+        };
+        const p = presets[type] || presets.select;
+        osc.type = type === 'error' ? 'sawtooth' : 'triangle';
+        osc.frequency.setValueAtTime(p.freq, now);
+        gain.gain.setValueAtTime(p.vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + p.dur);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
+        osc.start(now);
+        osc.stop(now + p.dur);
       } catch (_) {}
     }
 
@@ -571,7 +579,7 @@
       soundEnabled = true;
       $('soundOnBtn').classList.add('active');
       $('soundOffBtn').classList.remove('active');
-      playTone(660, 0.07);
+      playSound('select');
     };
     $('soundOffBtn').onclick = () => {
       soundEnabled = false;
@@ -588,8 +596,9 @@
       const name = input.value.trim();
       if (!name) {
         input.classList.add('invalid');
-        $('nameError').textContent = 'Error: Display name is required.';
-        $('lobbyError').textContent = 'Please enter your display name before starting or joining a game.';
+        $('nameError').textContent = 'Error: Your display name cannot be blank.';
+        $('lobbyError').textContent = 'Please enter a display name before starting or joining a game.';
+        playSound('error');
         input.focus();
         return null;
       }
@@ -607,10 +616,16 @@
       }
     });
 
+    function clampBotCount(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return 3;
+      return Math.min(3, Math.max(1, Math.round(v)));
+    }
+
     function clampPlayerCount(n) {
-      const parsed = Number(n);
-      if (!Number.isFinite(parsed)) return 4;
-      return Math.min(4, Math.max(2, Math.round(parsed)));
+      const v = Number(n);
+      if (!Number.isFinite(v)) return 4;
+      return Math.min(4, Math.max(2, Math.round(v)));
     }
 
     function cardPower(c) { return c.rank * 4 + c.suit; }
@@ -673,9 +688,8 @@
       if (!name) return;
       clearTimeout(botTimer);
 
-      const requestedBots = Number($('botCount').value);
-      const total = clampPlayerCount(requestedBots + 1);
-      const bots = total - 1;
+      const bots = clampBotCount($('botCount').value);
+      const total = bots + 1; // 2–4 players
       const speed = Number($('botSpeed').value);
       const deck = createDeck();
 
@@ -705,10 +719,11 @@
         mustIncludeLowest: true,
         lowestCardPower: lowest,
         gameOver: false,
-        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])}.`
+        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (lowest card required).`
       };
       selected.clear();
       showGame(`Solo • ${total} Players`, '');
+      playSound('play');
       render();
       scheduleBotIfNeeded();
     }
@@ -734,6 +749,7 @@
       if (alive.length <= 1) {
         state.gameOver = true;
         state.message = `Game Over! ${alive[0]?.name ?? winner.name} wins!`;
+        playSound('win');
         return;
       }
       const deck = createDeck();
@@ -760,6 +776,7 @@
       state.mustIncludeLowest = true;
       state.lowestCardPower = lowest;
       state.message = `${winner.name} cleared their hand! New deal — ${state.players[starter].name} leads.`;
+      playSound('win');
     }
 
     function submitPlay(playerIdx, cards) {
@@ -776,7 +793,7 @@
       state.mustIncludeLowest = false;
       state.players.forEach(pl => pl.passed = false);
       state.message = `${p.name} played ${combo.cards.map(cardLabel).join(' ')}.`;
-      playTone(580, 0.08);
+      playSound('play');
 
       if (p.hand.length === 0) {
         resolveRound(playerIdx);
@@ -795,14 +812,14 @@
       if (!state.pile || state.turn === state.control) return;
       state.players[playerIdx].passed = true;
       state.message = `${state.players[playerIdx].name} passed.`;
-      playTone(340, 0.07);
+      playSound('pass');
 
       const active = state.players.filter(p => !p.eliminated && !p.passed);
       if (active.length <= 1) {
         state.pile = null;
         state.turn = state.control;
         state.players.forEach(p => p.passed = false);
-        state.message = `${state.players[state.control].name} takes control.`;
+        state.message = `${state.players[state.control].name} regains control.`;
       } else {
         state.turn = nextAliveTurn(playerIdx);
       }
@@ -870,7 +887,7 @@
         el.onclick = () => {
           if (selected.has(key)) selected.delete(key);
           else selected.add(key);
-          playTone(740, 0.04);
+          playSound('select');
           render();
         };
         handEl.appendChild(el);
@@ -893,7 +910,7 @@
       if (submitPlay(0, cards)) { selected.clear(); render(); }
     };
     $('passBtn').onclick = () => submitPass(0);
-    $('clearBtn').onclick = () => { selected.clear(); render(); };
+    $('clearBtn').onclick = () => { selected.clear(); playSound('select'); render(); };
     $('startSoloBtn').onclick = startSoloGame;
 
     function connectOnline(action, code, maxPlayers) {
@@ -905,7 +922,7 @@
       const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
       ws = new WebSocket(url);
 
-      showGame(`Online • Max ${clampedMax}`, code);
+      showGame(`Online • ${clampedMax} Players`, code);
       $('statusBanner').textContent = `Connecting to room ${code}...`;
 
       ws.onopen = () => {
@@ -914,10 +931,11 @@
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'state') { state = msg.state; render(); }
-        if (msg.type === 'error') $('statusBanner').textContent = msg.message;
+        if (msg.type === 'error') { $('statusBanner').textContent = msg.message; playSound('error'); }
       };
       ws.onerror = () => {
         $('statusBanner').textContent = 'WebSocket server unreachable — run server.js or play vs AI Bots.';
+        playSound('error');
       };
     }
 
@@ -930,6 +948,7 @@
       const code = $('joinCode').value.trim().toUpperCase();
       if (!code) {
         $('lobbyError').textContent = 'Enter a room code to join.';
+        playSound('error');
         $('joinCode').focus();
         return;
       }
