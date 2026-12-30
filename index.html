@@ -822,7 +822,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63012.25</span>
+        <span class="version-tag">ver. 63012.30</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -836,6 +836,7 @@
       <h4>Play</h4>
       <ul>
         <li><strong>Opening Lead:</strong> On a new game, the player with 3<span class="suit-sym">♣</span> (or lowest card) leads and must include it. After the first hand, the winner of the previous hand leads with no lowest-card requirement.</li>
+        <li><strong>2<span class="suit-sym">♥</span> Bonus:</strong> Playing 2<span class="suit-sym">♥</span> (with cards remaining) pauses for 3 seconds, then returns control to the player who played it to lead again.</li>
         <li><strong>Control &amp; Combos:</strong> The player in control may play any single card, pair, 3 or 4 of a kind, or a 3+ card straight.</li>
         <li><strong>Beating a Play:</strong> The next player must play the same number of cards and beat the previous discard. For runs (straights), only the highest card matters—for example, 8♦ 9♦ 10♦ beats 8♠ 9♠ 10♠.</li>
         <li><strong>Passing &amp; Control:</strong> Pass if you cannot or choose not to beat the discard. If everyone else passes, control returns to the last player who played.</li>
@@ -879,6 +880,7 @@
       { id: 2, sym: '\u2666', red: true },
       { id: 3, sym: '\u2665', red: true }
     ];
+    const TWO_OF_HEARTS_POWER = 12 * 4 + 3;
 
     const $ = id => document.getElementById(id);
     let soundEnabled = true;
@@ -886,8 +888,20 @@
     let ws = null;
     let state = null;
     let botTimer = null;
+    let twoHeartsTimer = null;
     let selected = new Set();
     let lastSeenTurnKey = null;
+
+    function clearRoundTimers() {
+      clearTimeout(botTimer);
+      clearTimeout(twoHeartsTimer);
+      botTimer = null;
+      twoHeartsTimer = null;
+    }
+
+    function comboHasTwoOfHearts(combo) {
+      return Boolean(combo?.cards?.some(c => cardPower(c) === TWO_OF_HEARTS_POWER));
+    }
 
     function syncSoundUI() {
       $('soundOnBtn').classList.toggle('active', soundEnabled);
@@ -1064,7 +1078,7 @@
     }
 
     $('leaveBtn').onclick = () => {
-      clearTimeout(botTimer);
+      clearRoundTimers();
       if (ws) { ws.close(); ws = null; }
       selected.clear();
       lastSeenTurnKey = null;
@@ -1074,7 +1088,7 @@
 
     function dealNextHand() {
       if (!state) return;
-      clearTimeout(botTimer);
+      clearRoundTimers();
 
       const isFreshMatch = Boolean(state.matchOver);
       if (isFreshMatch) {
@@ -1135,7 +1149,7 @@
     function startSoloGame() {
       const name = getDisplayName();
       if (!name) return;
-      clearTimeout(botTimer);
+      clearRoundTimers();
 
       const bots = clampBotCount($('botCount').value);
       const total = bots + 1;
@@ -1234,10 +1248,32 @@
       playSound('play');
 
       if (p.hand.length === 0) {
+        clearRoundTimers();
         resolveHandEnd(playerIdx);
         render();
         return true;
       }
+
+      if (comboHasTwoOfHearts(combo)) {
+        clearRoundTimers();
+        state.turn = playerIdx;
+        state.message = `${p.name} played 2♥! Pausing 3 seconds...`;
+        render();
+        twoHeartsTimer = setTimeout(() => {
+          twoHeartsTimer = null;
+          if (!state || state.handOver || state.matchOver) return;
+          state.pile = null;
+          state.control = playerIdx;
+          state.turn = playerIdx;
+          state.players.forEach(pl => pl.passed = false);
+          state.message = `${p.name} goes again!`;
+          playSound('play');
+          render();
+          scheduleBotIfNeeded();
+        }, 3000);
+        return true;
+      }
+
       const next = nextAliveTurn(playerIdx);
       state.turn = next === -1 ? playerIdx : next;
       render();
@@ -1266,6 +1302,7 @@
 
     function scheduleBotIfNeeded() {
       clearTimeout(botTimer);
+      if (twoHeartsTimer) return;
       if (!state || state.handOver || state.matchOver) return;
       const p = state.players[state.turn];
       if (!p || !p.isBot || p.eliminated) return;
@@ -1321,7 +1358,8 @@
       const me = state.players[0];
       const currentPlayer = state.players[state.turn];
       const isRoundEnded = Boolean(state.handOver || state.matchOver);
-      const isMyTurn = !isRoundEnded && !me.eliminated && state.turn === 0;
+      const isPausedForTwoHearts = Boolean(twoHeartsTimer);
+      const isMyTurn = !isRoundEnded && !isPausedForTwoHearts && !me.eliminated && state.turn === 0;
 
       const turnBadge = $('turnBadge');
       turnBadge.classList.toggle('active', isMyTurn);
@@ -1329,6 +1367,8 @@
         turnBadge.textContent = 'GAME OVER';
       } else if (state.handOver) {
         turnBadge.textContent = 'HAND OVER';
+      } else if (isPausedForTwoHearts) {
+        turnBadge.textContent = '2♥ PAUSE';
       } else if (isMyTurn) {
         turnBadge.textContent = 'YOUR TURN';
       } else {
@@ -1399,6 +1439,7 @@
       const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
       ws = new WebSocket(url);
 
+      clearRoundTimers();
       selected.clear();
       lastSeenTurnKey = null;
       showGame(clampedMax, code);
