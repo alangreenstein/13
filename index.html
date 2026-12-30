@@ -382,29 +382,26 @@
     .room-speed-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      background: var(--input-bg);
-      border: 1px solid var(--card-border);
+      gap: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0d4b37;
+      color: var(--text);
       border-radius: 10px;
-      padding: 4px 10px;
-      font-size: 14px;
-      color: var(--muted);
+      padding: 5px 12px;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
       white-space: nowrap;
     }
     .room-speed-wrap select {
       width: auto;
-      padding: 4px 8px;
-      font-size: 14px;
-      border-radius: 7px;
-    }
-    .pill {
       background: var(--input-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 999px;
-      padding: 6px 14px;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 4px 8px;
       font-size: 15px;
-      color: var(--muted);
-      white-space: nowrap;
+      font-weight: 700;
+      border-radius: 7px;
     }
     .turn-badge {
       background: #0d4b37;
@@ -639,9 +636,8 @@
       .room-nav, .room-meta { flex-wrap: wrap; gap: 6px; }
       .room-label { padding: 6px 10px; font-size: 14px; }
       .room-chip { padding: 6px 10px; font-size: 14px; }
-      .room-speed-wrap { padding: 3px 8px; font-size: 12px; }
-      .room-speed-wrap select { padding: 2px 6px; font-size: 12px; }
-      .pill { padding: 4px 9px; font-size: 12px; }
+      .room-speed-wrap { padding: 3px 8px; font-size: 14px; }
+      .room-speed-wrap select { padding: 2px 6px; font-size: 13px; }
       .turn-badge { padding: 6px 14px; font-size: 16px; }
 
       .top-boards { flex-direction: column; padding: 8px 10px 0; gap: 8px; }
@@ -764,12 +760,6 @@
     <header class="room-heading" aria-label="Room Controls">
       <div class="room-nav">
         <span class="room-label" id="roomPill">SOLO</span>
-        <button type="button" class="room-chip" id="roomSoundBtn" aria-label="Toggle Sound">🔊</button>
-        <button type="button" class="room-chip" id="scoresBtn">Scores</button>
-        <button type="button" class="room-chip" id="roomRulesBtn">Rules</button>
-        <button type="button" class="room-chip leave" id="leaveBtn">Leave</button>
-      </div>
-      <div class="room-meta">
         <label class="room-speed-wrap" for="roomBotSpeed">
           <span>Timing</span>
           <select id="roomBotSpeed" aria-label="Adjust bot play timing">
@@ -779,7 +769,12 @@
             <option value="4000">4 s</option>
           </select>
         </label>
-        <span class="pill" id="modePill">Solo</span>
+        <button type="button" class="room-chip" id="roomSoundBtn" aria-label="Toggle Sound">🔊</button>
+        <button type="button" class="room-chip" id="scoresBtn">Scores</button>
+        <button type="button" class="room-chip" id="roomRulesBtn">Rules</button>
+        <button type="button" class="room-chip leave" id="leaveBtn">Leave</button>
+      </div>
+      <div class="room-meta">
         <span class="turn-badge" id="turnBadge">TURN</span>
       </div>
     </header>
@@ -827,7 +822,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63012.23</span>
+        <span class="version-tag">ver. 63012.24</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -840,7 +835,7 @@
       </ul>
       <h4>Play</h4>
       <ul>
-        <li><strong>Opening Lead:</strong> The player with 3<span class="suit-sym">♣</span> goes first (or the lowest card holder if 3<span class="suit-sym">♣</span> is absent). The first play of a new game may be any valid combination of as many cards as you want (single, pair, 3/4 of a kind, or 3+ card straight) as long as it includes that lowest card.</li>
+        <li><strong>Opening Lead:</strong> On a new game, the player with 3<span class="suit-sym">♣</span> (or lowest card) leads and must include it. After the first hand, the winner of the previous hand leads with no lowest-card requirement.</li>
         <li><strong>Control &amp; Combos:</strong> The player in control may play any single card, pair, 3 or 4 of a kind, or a 3+ card straight.</li>
         <li><strong>Beating a Play:</strong> The next player must play the same number of cards and beat the previous discard. For runs (straights), only the highest card matters—for example, 8♦ 9♦ 10♦ beats 8♠ 9♠ 10♠.</li>
         <li><strong>Passing &amp; Control:</strong> Pass if you cannot or choose not to beat the discard. If everyone else passes, control returns to the last player who played.</li>
@@ -1060,11 +1055,11 @@
       return combos.filter(Boolean);
     }
 
-    function showGame(modeLabel, roomCode = '') {
+    function showGame(playerCount, roomCode = '') {
       $('lobby').style.display = 'none';
       $('game').classList.add('active');
-      $('modePill').textContent = modeLabel;
-      $('roomPill').textContent = roomCode ? `Room ${roomCode}` : 'Solo Table';
+      const base = roomCode ? `Room ${roomCode}` : 'Solo Table';
+      $('roomPill').textContent = `${base} • ${playerCount}P`;
     }
 
     $('leaveBtn').onclick = () => {
@@ -1078,7 +1073,8 @@
       if (!state) return;
       clearTimeout(botTimer);
 
-      if (state.matchOver) {
+      const isFreshMatch = Boolean(state.matchOver);
+      if (isFreshMatch) {
         state.players.forEach(p => {
           p.score = 0;
           p.eliminated = false;
@@ -1086,6 +1082,7 @@
           p.hand = [];
         });
         state.matchOver = false;
+        state.lastWinner = null;
       }
 
       const deck = createDeck();
@@ -1102,19 +1099,27 @@
 
       let starter = state.players.findIndex(p => !p.eliminated);
       let lowest = Infinity;
-      state.players.forEach((p, i) => {
-        if (p.eliminated) return;
-        const minP = Math.min(...p.hand.map(cardPower));
-        if (minP < lowest) { lowest = minP; starter = i; }
-      });
+
+      if (isFreshMatch || state.lastWinner === null || state.lastWinner === undefined || state.players[state.lastWinner]?.eliminated) {
+        state.players.forEach((p, i) => {
+          if (p.eliminated) return;
+          const minP = Math.min(...p.hand.map(cardPower));
+          if (minP < lowest) { lowest = minP; starter = i; }
+        });
+        state.mustIncludeLowest = true;
+        state.lowestCardPower = lowest;
+        state.message = `New game dealt — ${state.players[starter].name} leads with ${cardLabel(state.players[starter].hand[0])}.`;
+      } else {
+        starter = state.lastWinner;
+        state.mustIncludeLowest = false;
+        state.lowestCardPower = -1;
+        state.message = `New round — ${state.players[starter].name} won the last hand and leads.`;
+      }
 
       state.pile = null;
       state.turn = starter;
       state.control = starter;
-      state.mustIncludeLowest = true;
-      state.lowestCardPower = lowest;
       state.handOver = false;
-      state.message = `New hand dealt — ${state.players[starter].name} leads with ${cardLabel(state.players[starter].hand[0])}.`;
       selected.clear();
       playSound('play');
       render();
@@ -1159,12 +1164,13 @@
         pile: null,
         mustIncludeLowest: true,
         lowestCardPower: lowest,
+        lastWinner: null,
         handOver: false,
         matchOver: false,
         message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (any combo including it).`
       };
       selected.clear();
-      showGame(`Solo • ${total} Players`, '');
+      showGame(total, '');
       playSound('play');
       render();
       scheduleBotIfNeeded();
@@ -1187,6 +1193,7 @@
         p.score += p.hand.length;
         if (p.score >= 13) p.eliminated = true;
       });
+      state.lastWinner = winnerIdx;
       state.handOver = true;
       state.pile = null;
 
@@ -1196,7 +1203,7 @@
         state.message = `Game Over! ${alive[0]?.name ?? winner.name} wins!`;
       } else {
         state.matchOver = false;
-        state.message = `${winner.name} cleared their hand! Click Next Hand to deal.`;
+        state.message = `${winner.name} cleared their hand and leads the next round! Click Next Hand.`;
       }
       playSound('win');
     }
@@ -1373,7 +1380,7 @@
       const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
       ws = new WebSocket(url);
 
-      showGame(`Online • ${clampedMax} Players`, code);
+      showGame(clampedMax, code);
       $('statusBanner').textContent = `Connecting to room ${code}...`;
 
       ws.onopen = () => {
@@ -1381,7 +1388,13 @@
       };
       ws.onmessage = ev => {
         const msg = JSON.parse(ev.data);
-        if (msg.type === 'state') { state = msg.state; render(); }
+        if (msg.type === 'state') {
+          state = msg.state;
+          if (state?.players?.length) {
+            $('roomPill').textContent = `Room ${code} • ${state.players.length}P`;
+          }
+          render();
+        }
         if (msg.type === 'error') { $('statusBanner').textContent = msg.message; playSound('error'); }
       };
       ws.onerror = () => {
