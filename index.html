@@ -17,6 +17,7 @@
       --emerald: #10b981;
       --blue: #0284c7;
       --danger: #ef4444;
+      --leave-bg: #7a1c2e;
       --suit-red: #dc2626;
       --ink: #111827;
     }
@@ -291,17 +292,51 @@
     }
     .game.active { display: flex; }
 
-    .game-header {
-      background: var(--card-surface);
+    .room-heading {
+      background: rgba(5, 31, 23, 0.92);
       border-bottom: 1px solid var(--card-border);
       padding: 8px 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 13px;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
-    .game-header .left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .room-heading::-webkit-scrollbar { display: none; }
+
+    .room-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .room-chip {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0d4b37;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .room-chip.muted { opacity: 0.65; }
+    .room-chip.leave {
+      background: var(--leave-bg);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: #ffe4e8;
+    }
+    .room-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
     .pill {
       background: var(--input-bg);
       border: 1px solid var(--card-border);
@@ -309,6 +344,26 @@
       padding: 4px 10px;
       font-size: 12px;
       color: var(--muted);
+      white-space: nowrap;
+    }
+    .turn-badge {
+      background: #0d4b37;
+      color: var(--muted);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 11px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .turn-badge.active {
+      color: #fde68a;
+      border-color: var(--amber);
+      box-shadow: 0 0 0 1px var(--amber), inset -12px 0 0 var(--amber);
+      padding-right: 24px;
     }
 
     .top-boards {
@@ -482,7 +537,6 @@
     </div>
 
     <div class="mode-grid">
-      <!-- Card 1: AI Bots (1–3 bots only => 2–4 players, default 1 Bot) -->
       <div class="mode-card">
         <div class="icon-badge icon-bot">🤖</div>
         <h2>Play vs AI Bots</h2>
@@ -509,7 +563,6 @@
         </div>
       </div>
 
-      <!-- Card 2: Create Online Room (2–4 players only, default 2 Players) -->
       <div class="mode-card">
         <div class="icon-badge icon-host">🌐</div>
         <h2>Create Online Room</h2>
@@ -527,7 +580,6 @@
         </div>
       </div>
 
-      <!-- Card 3: Join Room -->
       <div class="mode-card">
         <div class="icon-badge icon-join">🎟️</div>
         <h2>Join Room</h2>
@@ -551,18 +603,23 @@
 
   <!-- GAME TABLE SCREEN -->
   <section class="game" id="game">
-    <header class="game-header">
-      <div class="left">
-        <strong>13</strong>
+    <header class="room-heading" aria-label="Room Controls">
+      <div class="room-nav">
+        <button type="button" class="room-chip" id="roomSoundBtn" aria-label="Toggle Sound">🔊</button>
+        <button type="button" class="room-chip" id="scoresBtn">Scores</button>
+        <button type="button" class="room-chip" id="roomRulesBtn">Rules</button>
+        <button type="button" class="room-chip leave" id="leaveBtn">Leave</button>
+      </div>
+      <div class="room-meta">
         <span class="pill" id="modePill">Solo</span>
         <span class="pill" id="roomPill" style="display:none"></span>
+        <span class="turn-badge" id="turnBadge">TURN</span>
       </div>
-      <button type="button" class="btn btn-ghost" style="width:auto;padding:7px 12px" id="lobbyBtn">Lobby</button>
     </header>
 
     <div class="top-boards">
       <div class="opponents" id="opponents"></div>
-      <aside class="tally-sheet" aria-label="Score Tally Sheet">
+      <aside class="tally-sheet" id="tallyCard" aria-label="Score Tally Sheet">
         <div class="tally-title">Tally Sheet (Eliminated at 13 pts)</div>
         <table class="tally-table">
           <thead>
@@ -603,7 +660,7 @@
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="modal-head">
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
-        <span class="version-tag">ver. 63012.03</span>
+        <span class="version-tag">ver. 63012.05</span>
       </div>
       <h4>Object &amp; Rankings</h4>
       <ul>
@@ -628,6 +685,28 @@
     </div>
   </div>
 
+  <!-- SCORES MODAL -->
+  <div class="modal-backdrop" id="scoresModal" role="dialog" aria-modal="true" aria-labelledby="scoresTitle">
+    <div class="modal">
+      <button type="button" class="close-btn" id="closeScoresBtn" aria-label="Close scores">&times;</button>
+      <div class="modal-head">
+        <h3 id="scoresTitle">Score Tally Sheet</h3>
+        <span class="version-tag">13 pts = Out</span>
+      </div>
+      <table class="tally-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Points</th>
+            <th>Cards Left</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="scoresModalBody"></tbody>
+      </table>
+    </div>
+  </div>
+
   <script>
     const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
     const SUITS = [
@@ -644,6 +723,13 @@
     let state = null;
     let botTimer = null;
     let selected = new Set();
+
+    function syncSoundUI() {
+      $('soundOnBtn').classList.toggle('active', soundEnabled);
+      $('soundOffBtn').classList.toggle('active', !soundEnabled);
+      $('roomSoundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+      $('roomSoundBtn').classList.toggle('muted', !soundEnabled);
+    }
 
     function playSound(type) {
       if (!soundEnabled) return;
@@ -672,21 +758,22 @@
       } catch (_) {}
     }
 
-    $('soundOnBtn').onclick = () => {
-      soundEnabled = true;
-      $('soundOnBtn').classList.add('active');
-      $('soundOffBtn').classList.remove('active');
-      playSound('select');
-    };
-    $('soundOffBtn').onclick = () => {
-      soundEnabled = false;
-      $('soundOffBtn').classList.add('active');
-      $('soundOnBtn').classList.remove('active');
+    $('soundOnBtn').onclick = () => { soundEnabled = true; syncSoundUI(); playSound('select'); };
+    $('soundOffBtn').onclick = () => { soundEnabled = false; syncSoundUI(); };
+    $('roomSoundBtn').onclick = () => {
+      soundEnabled = !soundEnabled;
+      syncSoundUI();
+      if (soundEnabled) playSound('select');
     };
 
     $('openRulesBtn').onclick = () => $('rulesModal').classList.add('open');
+    $('roomRulesBtn').onclick = () => $('rulesModal').classList.add('open');
     $('closeRulesBtn').onclick = () => $('rulesModal').classList.remove('open');
     $('rulesModal').onclick = e => { if (e.target === $('rulesModal')) $('rulesModal').classList.remove('open'); };
+
+    $('scoresBtn').onclick = () => { renderTally(); $('scoresModal').classList.add('open'); };
+    $('closeScoresBtn').onclick = () => $('scoresModal').classList.remove('open');
+    $('scoresModal').onclick = e => { if (e.target === $('scoresModal')) $('scoresModal').classList.remove('open'); };
 
     function getDisplayName() {
       const input = $('displayName');
@@ -805,7 +892,7 @@
       }
     }
 
-    $('lobbyBtn').onclick = () => {
+    $('leaveBtn').onclick = () => {
       clearTimeout(botTimer);
       if (ws) { ws.close(); ws = null; }
       $('game').classList.remove('active');
@@ -987,9 +1074,26 @@
       return el;
     }
 
+    function renderTally() {
+      if (!state) return;
+      const rows = state.players.map(p => {
+        const statusText = p.eliminated ? 'Out' : (p.passed ? 'Passed' : 'In');
+        const cls = `${state.turn === p.id && !state.gameOver ? 'active-row' : ''} ${p.eliminated ? 'out-row' : ''}`;
+        return `<tr class="${cls}"><td>${p.name}</td><td>${p.score}</td><td>${p.hand.length}</td><td>${statusText}</td></tr>`;
+      }).join('');
+      $('tallyBody').innerHTML = rows;
+      $('scoresModalBody').innerHTML = rows;
+    }
+
     function render() {
       if (!state) return;
       const me = state.players[0];
+      const isMyTurn = !state.gameOver && !me.eliminated && state.turn === 0;
+
+      const turnBadge = $('turnBadge');
+      turnBadge.classList.toggle('active', isMyTurn);
+      turnBadge.textContent = state.gameOver ? 'OVER' : (isMyTurn ? 'YOUR TURN' : 'TURN');
+
       const oppEl = $('opponents');
       oppEl.innerHTML = '';
       state.players.slice(1).forEach(p => {
@@ -999,15 +1103,7 @@
         oppEl.appendChild(div);
       });
 
-      const tallyBody = $('tallyBody');
-      tallyBody.innerHTML = '';
-      state.players.forEach(p => {
-        const tr = document.createElement('tr');
-        tr.className = `${state.turn === p.id && !state.gameOver ? 'active-row' : ''} ${p.eliminated ? 'out-row' : ''}`;
-        const statusText = p.eliminated ? 'Out' : (p.passed ? 'Passed' : 'In');
-        tr.innerHTML = `<td>${p.name}</td><td>${p.score}</td><td>${p.hand.length}</td><td>${statusText}</td>`;
-        tallyBody.appendChild(tr);
-      });
+      renderTally();
 
       $('statusBanner').textContent = state.message;
       const pileEl = $('pile');
@@ -1032,13 +1128,12 @@
 
       const myCards = me.hand.filter(c => selected.has(cardPower(c)));
       const combo = evaluateCombo(myCards);
-      const myTurn = !state.gameOver && !me.eliminated && state.turn === 0;
-      const valid = myTurn && canBeat(combo, state.pile) &&
+      const valid = isMyTurn && canBeat(combo, state.pile) &&
         (!state.mustIncludeLowest || myCards.some(c => cardPower(c) === state.lowestCardPower));
 
       $('comboLabel').textContent = combo ? `${combo.type} (${combo.len})` : 'Select cards to play';
       $('playBtn').disabled = !valid;
-      $('passBtn').disabled = !myTurn || !state.pile || state.control === 0;
+      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === 0;
     }
 
     $('playBtn').onclick = () => {
@@ -1091,6 +1186,8 @@
       }
       connectOnline('join', code, 2);
     };
+
+    syncSoundUI();
   </script>
 </body>
 </html>
