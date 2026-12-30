@@ -35,6 +35,11 @@
       flex-direction: column;
     }
 
+    .suit-sym {
+      font-variant-emoji: text;
+      font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", system-ui, sans-serif;
+    }
+
     /* ---------------- LOBBY ---------------- */
     .lobby {
       flex: 1;
@@ -235,7 +240,24 @@
       line-height: 1.55;
       font-size: 14px;
     }
-    .modal h3 { margin: 0 0 12px; }
+    .modal-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .modal h3 { margin: 0; }
+    .version-tag {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--input-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      white-space: nowrap;
+    }
     .modal h4 { margin: 14px 0 6px; color: #fde68a; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; }
     .modal ul { margin: 4px 0 12px; padding-left: 18px; color: var(--muted); }
     .modal li { margin-bottom: 6px; }
@@ -413,9 +435,9 @@
           <div>
             <label class="field-label" for="botCount">Number of Bots</label>
             <select id="botCount">
-              <option value="1">1 Bot (2 Players • 1 Deck)</option>
-              <option value="2">2 Bots (3 Players • 1 Deck)</option>
-              <option value="3" selected>3 Bots (4 Players • 1 Deck)</option>
+              <option value="1">1 Bot (2 Players)</option>
+              <option value="2">2 Bots (3 Players)</option>
+              <option value="3" selected>3 Bots (4 Players)</option>
             </select>
           </div>
           <div>
@@ -439,9 +461,9 @@
           <div>
             <label class="field-label" for="maxPlayers">Max Players</label>
             <select id="maxPlayers">
-              <option value="2">2 Players (1 Deck)</option>
-              <option value="3">3 Players (1 Deck)</option>
-              <option value="4" selected>4 Players (1 Deck)</option>
+              <option value="2">2 Players</option>
+              <option value="3">3 Players</option>
+              <option value="4" selected>4 Players</option>
             </select>
           </div>
           <button type="button" class="btn btn-emerald" id="createRoomBtn">Create Room</button>
@@ -502,24 +524,26 @@
     </footer>
   </section>
 
-  <!-- RULES MODAL (EXACT UPLOADED "13" RULES) -->
+  <!-- RULES MODAL -->
   <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
     <div class="modal">
-      <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
-      <h4>Setup &amp; Rankings</h4>
+      <div class="modal-head">
+        <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
+        <span class="version-tag">ver. 63012.01</span>
+      </div>
+      <h4>Object &amp; Rankings</h4>
       <ul>
+        <li><strong>Object:</strong> Get rid of all 13 cards as fast as you can, and be the last player remaining with fewer than 13 points.</li>
         <li><strong>Players:</strong> 2–4 players, 13 cards dealt to each player.</li>
-        <li><strong>Suit Order:</strong> Hearts (♥) &gt; Diamonds (♦) &gt; Spades (♠) &gt; Clubs (♣).</li>
-        <li><strong>Card Extremes:</strong> 2 of Hearts is the highest card; 3 of Clubs is the lowest card.</li>
-        <li><strong>Object:</strong> Be the first to get rid of all 13 cards, and be the last player remaining with fewer than 13 points.</li>
+        <li><strong>Suit Order:</strong> Hearts (<span class="suit-sym">♥</span>) &gt; Diamonds (<span class="suit-sym">♦</span>) &gt; Spades (<span class="suit-sym">♠</span>) &gt; Clubs (<span class="suit-sym">♣</span>).</li>
+        <li><strong>Card Extremes:</strong> 2<span class="suit-sym">♥</span> is the highest card; 3<span class="suit-sym">♣</span> is the lowest card.</li>
       </ul>
       <h4>Play</h4>
       <ul>
-        <li><strong>Opening Lead:</strong> The player with 3♣ goes first. If no one has 3♣, the lowest card (3, 4, … by suit order) goes first and <strong>must</strong> be played in the first play of a new game.</li>
-        <li><strong>Valid Discards:</strong> The leader or player in “control” may play any single card, pair, 3 or 4 of a kind, or a 3+ card straight.</li>
+        <li><strong>Opening Lead:</strong> The player with 3<span class="suit-sym">♣</span> goes first (or the lowest card holder if 3<span class="suit-sym">♣</span> is absent). The first play of a new game may be any valid combination of as many cards as you want (single, pair, 3/4 of a kind, or 3+ card straight) as long as it includes that lowest card.</li>
+        <li><strong>Control &amp; Combos:</strong> The player in control may play any single card, pair, 3 or 4 of a kind, or a 3+ card straight.</li>
         <li><strong>Beating a Play:</strong> The next player must play the same number of cards and beat the previous discard (higher sequence, or same sequence with a higher suit on the highest card).</li>
-        <li><strong>Passing:</strong> A player may pass if they cannot beat the discard or for strategy.</li>
-        <li><strong>Control:</strong> If no one can beat the previous play, control returns to the player who played those cards.</li>
+        <li><strong>Passing &amp; Control:</strong> Pass if you cannot or choose not to beat the discard. If everyone else passes, control returns to the last player who played.</li>
       </ul>
       <h4>Scoring &amp; Elimination</h4>
       <ul>
@@ -534,10 +558,10 @@
   <script>
     const RANKS = ['3','4','5','6','7','8','9','10','J','Q','K','A','2'];
     const SUITS = [
-      { id: 0, sym: '♣', red: false },
-      { id: 1, sym: '♠', red: false },
-      { id: 2, sym: '♦', red: true },
-      { id: 3, sym: '♥', red: true }
+      { id: 0, sym: '\u2663', red: false },
+      { id: 1, sym: '\u2660', red: false },
+      { id: 2, sym: '\u2666', red: true },
+      { id: 3, sym: '\u2665', red: true }
     ];
 
     const $ = id => document.getElementById(id);
@@ -664,6 +688,41 @@
       return combo.type === pile.type && combo.len === pile.len && combo.power > pile.power;
     }
 
+    function generateHandCombos(hand) {
+      const combos = [];
+      const sorted = [...hand].sort((a, b) => cardPower(a) - cardPower(b));
+
+      // Singles
+      for (const c of sorted) combos.push(evaluateCombo([c]));
+
+      // Pairs, trips, quads
+      const byRank = new Map();
+      for (const c of sorted) {
+        if (!byRank.has(c.rank)) byRank.set(c.rank, []);
+        byRank.get(c.rank).push(c);
+      }
+      for (const group of byRank.values()) {
+        if (group.length >= 2) combos.push(evaluateCombo(group.slice(0, 2)));
+        if (group.length >= 3) combos.push(evaluateCombo(group.slice(0, 3)));
+        if (group.length === 4) combos.push(evaluateCombo(group));
+      }
+
+      // Straights (3+ cards, no 2s)
+      const ranks = [...byRank.keys()].filter(r => r < 12).sort((a, b) => a - b);
+      for (let i = 0; i < ranks.length; i++) {
+        const run = [byRank.get(ranks[i])[0]];
+        for (let j = i + 1; j < ranks.length; j++) {
+          if (ranks[j] === ranks[j - 1] + 1) {
+            run.push(byRank.get(ranks[j])[0]);
+            if (run.length >= 3) combos.push(evaluateCombo(run));
+          } else {
+            break;
+          }
+        }
+      }
+      return combos.filter(Boolean);
+    }
+
     function showGame(modeLabel, roomCode = '') {
       $('lobby').style.display = 'none';
       $('game').classList.add('active');
@@ -689,7 +748,7 @@
       clearTimeout(botTimer);
 
       const bots = clampBotCount($('botCount').value);
-      const total = bots + 1; // 2–4 players
+      const total = bots + 1;
       const speed = Number($('botSpeed').value);
       const deck = createDeck();
 
@@ -719,7 +778,7 @@
         mustIncludeLowest: true,
         lowestCardPower: lowest,
         gameOver: false,
-        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (lowest card required).`
+        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (any combo including it).`
       };
       selected.clear();
       showGame(`Solo • ${total} Players`, '');
@@ -833,18 +892,14 @@
       const p = state.players[state.turn];
       if (!p || !p.isBot || p.eliminated) return;
       botTimer = setTimeout(() => {
-        const candidates = [];
-        for (const c of p.hand) candidates.push([c]);
-        for (let i = 0; i < p.hand.length; i++) {
-          for (let j = i + 1; j < p.hand.length; j++) {
-            if (p.hand[i].rank === p.hand[j].rank) candidates.push([p.hand[i], p.hand[j]]);
-          }
-        }
-        const valid = candidates
-          .map(evaluateCombo)
+        const valid = generateHandCombos(p.hand)
           .filter(cb => canBeat(cb, state.pile))
           .filter(cb => !state.mustIncludeLowest || cb.cards.some(c => cardPower(c) === state.lowestCardPower))
-          .sort((a, b) => a.power - b.power);
+          .sort((a, b) => {
+            // Prefer clearing straights/multi-card combos when leading
+            if (!state.pile && b.len !== a.len) return b.len - a.len;
+            return a.power - b.power;
+          });
 
         if (valid.length) submitPlay(state.turn, valid[0].cards);
         else if (state.pile && state.turn !== state.control) submitPass(state.turn);
@@ -856,7 +911,10 @@
       const s = SUITS[c.suit];
       const el = document.createElement('div');
       el.className = `card ${s.red ? 'red' : ''} ${isSelected ? 'selected' : ''}`;
-      el.innerHTML = `<div class="top">${RANKS[c.rank]}${s.sym}</div><div class="mid">${s.sym}</div><div class="bot">${RANKS[c.rank]}</div>`;
+      el.innerHTML =
+        `<div class="top">${RANKS[c.rank]}<span class="suit-sym">${s.sym}</span></div>` +
+        `<div class="mid"><span class="suit-sym">${s.sym}</span></div>` +
+        `<div class="bot">${RANKS[c.rank]}</div>`;
       return el;
     }
 
