@@ -1,4 +1,4 @@
-// 13 Card Game
+// 50-13 Card Game
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -757,15 +757,40 @@
   </section>
 
   <!-- ONLINE WAITING ROOM -->
-  <section id="waiting" style="display:none;max-width:640px;margin:32px auto;padding:0 16px;text-align:center">
+  <style>
+    #waiting { width: 100%; max-width: 672px; margin: auto; padding: 32px 16px; text-align: center; }
+    #waiting .mode-card { border-radius: 24px; padding: 24px; gap: 20px; align-items: center; }
+    #waiting .kicker { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; color: #6ee7b7; text-transform: uppercase; }
+    #waiting h2 { font-size: 30px; line-height: 1.2; }
+    #waiting .code-box { display: inline-flex; align-items: center; gap: 12px; padding: 12px 20px; border: 1px solid rgba(251,191,36,.5); border-radius: 16px; font-size: 14px; }
+    #waiting #waitCode { font-size: 24px; letter-spacing: 0.1em; color: #fcd34d; }
+    #waiting #waitList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; margin-top: 4px; text-align: left; }
+    #waiting #waitList > div { padding: 8px 12px; border: 1px solid rgba(16,185,129,.5); border-radius: 12px; font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    #waiting .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; padding-top: 16px; }
+    #waiting .btn { width: auto; min-height: 44px; padding: 12px 24px; border-radius: 12px; font-size: 14px; }
+    #waiting #copyCodeBtn { min-height: 36px; padding: 6px 12px; }
+    #waiting #waitError:empty { display: none; }
+    @media (min-width: 640px) {
+      #waiting .mode-card { padding: 32px; }
+      #waiting h2 { font-size: 36px; }
+      #waiting #waitCode { font-size: 30px; }
+      #waiting #waitList { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      #waiting .btn { font-size: 16px; }
+    }
+  </style>
+  <section id="waiting" style="display:none">
     <div class="mode-card">
+      <div class="kicker">Multiplayer Lobby</div>
       <h2>Waiting for Players</h2>
-      <p>Room <strong id="waitCode" style="font-size:28px;letter-spacing:4px;color:#fcd34d"></strong></p>
-      <button type="button" class="btn btn-blue" id="copyCodeBtn">Copy Code</button>
-      <div id="waitList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:16px 0"></div>
-      <div class="mode-fields">
+      <div class="code-box">
+        <span>Room</span>
+        <strong id="waitCode"></strong>
+        <button type="button" class="btn btn-ghost" id="copyCodeBtn">Copy</button>
+      </div>
+      <div id="waitList"></div>
+      <div class="actions">
         <button type="button" class="btn btn-amber" id="dealBtn">Deal Cards &amp; Start</button>
-        <button type="button" class="btn btn-emerald" id="cancelWaitBtn">Leave Room</button>
+        <button type="button" class="btn btn-ghost" id="cancelWaitBtn">Leave Room</button>
       </div>
       <p id="waitError" role="alert"></p>
     </div>
@@ -838,7 +863,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63112.40</span>
+        <span class="version-tag">ver. 63112.01</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
