@@ -38,6 +38,8 @@
       flex-direction: column;
     }
 
+    .hidden { display: none !important; }
+
     .suit-sym {
       font-variant-emoji: text;
       font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols", system-ui, sans-serif;
@@ -219,6 +221,110 @@
       text-underline-offset: 4px;
       cursor: pointer;
     }
+
+    /* ---------------- WAITING ROOM ---------------- */
+    .waiting-screen {
+      flex: 1;
+      width: min(760px, 100%);
+      margin: 0 auto;
+      padding: 28px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .waiting-card {
+      width: 100%;
+      background: var(--card-surface);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+    .waiting-kicker {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .waiting-card h2 {
+      margin: 0;
+      font-size: clamp(28px, 4.5vw, 38px);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .waiting-code-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--input-bg);
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      border-radius: 16px;
+      padding: 12px 20px;
+    }
+    .waiting-code-label {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    .waiting-code {
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: #fde68a;
+    }
+    .copy-chip {
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.18);
+      color: #fde68a;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-chip:hover { background: rgba(245, 158, 11, 0.3); }
+    .waiting-players {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      text-align: left;
+    }
+    .waiting-player-slot {
+      background: var(--input-bg);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 17px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .waiting-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+    .waiting-dot.empty { background: rgba(155, 194, 179, 0.35); }
+    .waiting-actions {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      padding-top: 6px;
+    }
+    .waiting-actions .btn { width: auto; min-width: 200px; }
 
     /* ---------------- MODAL ---------------- */
     .modal-backdrop {
@@ -756,6 +862,24 @@
     </div>
   </section>
 
+  <!-- WAITING ROOM SCREEN (from index.html pattern) -->
+  <section class="waiting-screen hidden" id="waitingScreen" aria-label="Waiting for Players">
+    <div class="waiting-card">
+      <div class="waiting-kicker">Multiplayer Lobby</div>
+      <h2>Waiting for Players</h2>
+      <div class="waiting-code-box">
+        <span class="waiting-code-label">Room</span>
+        <span class="waiting-code" id="waitingRoomCode">——</span>
+        <button type="button" class="copy-chip" id="waitingCopyBtn">Copy</button>
+      </div>
+      <div class="waiting-players" id="waitingPlayersList"></div>
+      <div class="waiting-actions">
+        <button type="button" class="btn btn-amber" id="startOnlineGameBtn" disabled>Deal Cards &amp; Start</button>
+        <button type="button" class="btn btn-ghost" id="cancelWaitingBtn">Leave Room</button>
+      </div>
+    </div>
+  </section>
+
   <!-- GAME TABLE SCREEN -->
   <section class="game" id="game">
     <header class="room-heading" aria-label="Room Controls">
@@ -823,7 +947,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63112.10</span>
+        <span class="version-tag">ver. 63112.11</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -886,19 +1010,11 @@
     const $ = id => document.getElementById(id);
     let soundEnabled = true;
     let audioCtx = null;
-    const firebaseConfig = {
-      apiKey: "AIzaSyAwK7g9-UbdeW0howf6nQ1OT__bgt_1Vy8",
-      authDomain: "tens-card-game-6802d.firebaseapp.com",
-      projectId: "tens-card-game-6802d",
-      storageBucket: "tens-card-game-6802d.firebasestorage.app",
-      messagingSenderId: "1003734255388",
-      appId: "1:1003734255388:web:9c7296f1eea68c38211cd9"
-    };
-    const firebaseAppId = 'tens-card-game';
-    let fb = null, authReadyPromise = null, roomUnsub = null;
-    let myUid = null, myPlayerIndex = 0, roomCode = null, onlineMode = false;
-    let onlinePauseTimer = null, onlinePauseTarget = null;
+    let ws = null;
     let state = null;
+    let mode = 'solo';
+    let roomCode = '';
+    let isRoomHost = false;
     let botTimer = null;
     let twoHeartsTimer = null;
     let selected = new Set();
@@ -1014,138 +1130,6 @@
     function cardPower(c) { return c.rank * 4 + c.suit; }
     function cardLabel(c) { return RANKS[c.rank] + SUITS[c.suit].sym; }
 
-
-    async function loadFirebase() {
-      if (fb) return fb;
-      const [{ initializeApp }, authMod, fsMod] = await Promise.all([
-        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
-        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
-      ]);
-      const app = initializeApp(firebaseConfig);
-      fb = { app, auth: authMod.getAuth(app), authMod, db: fsMod.getFirestore(app), fsMod };
-      return fb;
-    }
-
-    async function ensureAuth() {
-      const { auth, authMod } = await loadFirebase();
-      if (auth.currentUser) return auth.currentUser;
-      if (!authReadyPromise) {
-        authReadyPromise = authMod.signInAnonymously(auth).then(() => {
-          if (!auth.currentUser) throw new Error('Anonymous sign-in did not return a user.');
-          return auth.currentUser;
-        }).finally(() => { authReadyPromise = null; });
-      }
-      return authReadyPromise;
-    }
-
-    function roomRef(db, fsMod, code) {
-      return fsMod.doc(db, 'artifacts', firebaseAppId, 'public', 'data', 'rooms', code);
-    }
-
-    async function publishOnlineState() {
-      if (!onlineMode || !roomCode || !state) return;
-      const { db, fsMod } = await loadFirebase();
-      await fsMod.setDoc(roomRef(db, fsMod, roomCode), state);
-    }
-
-    function makeInitialOnlineState(players, maxPlayers) {
-      const deck = createDeck();
-      let cursor = 0;
-      players.forEach(p => {
-        p.hand = deck.slice(cursor, cursor + 13).sort((a, b) => cardPower(a) - cardPower(b));
-        cursor += 13;
-        p.score = Number(p.score) || 0;
-        p.eliminated = false;
-        p.passed = false;
-      });
-      let starter = 0, lowest = Infinity;
-      players.forEach((p, i) => {
-        const minP = Math.min(...p.hand.map(cardPower));
-        if (minP < lowest) { lowest = minP; starter = i; }
-      });
-      return {
-        waiting: false, players, maxPlayers, botSpeed: 2000,
-        turn: starter, control: starter, pile: null,
-        mustIncludeLowest: true, lowestCardPower: lowest,
-        lastWinner: null, handOver: false, handScored: false,
-        matchOver: false,
-        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (must include the lowest card).`
-      };
-    }
-
-    function scheduleOnlinePauseResume(until) {
-      if (!until) {
-        if (onlinePauseTimer) clearTimeout(onlinePauseTimer);
-        onlinePauseTimer = null;
-        onlinePauseTarget = null;
-        return;
-      }
-      if (onlinePauseTarget === until) return;
-      if (onlinePauseTimer) clearTimeout(onlinePauseTimer);
-      onlinePauseTarget = until;
-      onlinePauseTimer = setTimeout(async () => {
-        onlinePauseTimer = null;
-        try {
-          const { db, fsMod } = await loadFirebase();
-          const ref = roomRef(db, fsMod, roomCode);
-          await fsMod.runTransaction(db, async tx => {
-            const snap = await tx.get(ref);
-            if (!snap.exists()) return;
-            const latest = snap.data();
-            if (latest.pauseUntil !== until || Date.now() < until) return;
-            latest.pauseUntil = null;
-            latest.pile = null;
-            latest.control = latest.turn;
-            latest.players.forEach(pl => pl.passed = false);
-            latest.message = `${latest.players[latest.turn]?.name || 'Player'} goes again!`;
-            tx.set(ref, latest);
-          });
-        } catch (err) {
-          $('statusBanner').textContent = `Could not resume after 2♥: ${err.message}`;
-        } finally {
-          if (onlinePauseTarget === until) onlinePauseTarget = null;
-        }
-      }, Math.max(0, until - Date.now()));
-    }
-
-    function subscribeToRoom(code, uid) {
-      if (roomUnsub) roomUnsub();
-      roomCode = code;
-      myUid = uid;
-      onlineMode = true;
-      const startSubscription = async () => {
-        const { db, fsMod } = await loadFirebase();
-        roomUnsub = fsMod.onSnapshot(roomRef(db, fsMod, code), snap => {
-          if (!snap.exists()) {
-            $('statusBanner').textContent = 'This room no longer exists.';
-            return;
-          }
-          state = snap.data();
-          scheduleOnlinePauseResume(state.pauseUntil || null);
-          myPlayerIndex = state.players.findIndex(p => p.uid === myUid);
-          if (myPlayerIndex < 0) {
-            $('statusBanner').textContent = 'Your player is no longer in this room.';
-            return;
-          }
-          $('roomPill').textContent = `Room ${code} • ${state.players.length}/${state.maxPlayers}P`;
-          if (state.waiting) {
-            $('statusBanner').textContent = `Waiting for players: ${state.players.length} of ${state.maxPlayers} joined. Share room code ${code}.`;
-            $('playBtn').disabled = true;
-            $('passBtn').disabled = true;
-          }
-          render();
-        }, err => {
-          $('statusBanner').textContent = `Room connection error: ${err.message}`;
-          playSound('error');
-        });
-      };
-      startSubscription().catch(err => {
-        $('statusBanner').textContent = `Could not connect to room: ${err.message}`;
-        playSound('error');
-      });
-    }
-
     function createDeck() {
       const d = [];
       for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) d.push({ rank: r, suit: s });
@@ -1214,40 +1198,78 @@
       return combos.filter(Boolean);
     }
 
-    function showGame(playerCount, roomCode = '') {
+    function showLobby() {
+      $('waitingScreen').classList.add('hidden');
+      $('game').classList.remove('active');
+      $('lobby').style.display = 'flex';
+    }
+
+    function showWaitingRoom(code, players, maxPlayers, hostFlag, bannerText = '') {
+      roomCode = code;
+      isRoomHost = Boolean(hostFlag);
       $('lobby').style.display = 'none';
+      $('game').classList.remove('active');
+      $('waitingScreen').classList.remove('hidden');
+
+      $('waitingRoomCode').textContent = code || '——';
+      const needed = clampPlayerCount(maxPlayers || 2);
+      const list = Array.isArray(players) ? players : [];
+
+      const slots = [];
+      for (let i = 0; i < needed; i++) {
+        const p = list[i];
+        if (p) {
+          const label = typeof p === 'string' ? p : (p.name || `Player ${i + 1}`);
+          const tag = i === 0 ? ' (Host)' : '';
+          slots.push(`<div class="waiting-player-slot"><span class="waiting-dot"></span><span>${label}${tag}</span></div>`);
+        } else {
+          slots.push(`<div class="waiting-player-slot"><span class="waiting-dot empty"></span><span style="color:var(--muted)">Waiting for player...</span></div>`);
+        }
+      }
+      $('waitingPlayersList').innerHTML = slots.join('');
+
+      const isFull = list.length >= needed;
+      const startBtn = $('startOnlineGameBtn');
+      startBtn.disabled = !isRoomHost || !isFull;
+      if (isRoomHost) {
+        startBtn.textContent = isFull
+          ? 'Deal Cards & Start'
+          : `Waiting (${list.length}/${needed})`;
+      } else {
+        startBtn.textContent = `Waiting for Host (${list.length}/${needed})...`;
+      }
+      if (bannerText) $('lobbyError').textContent = bannerText;
+    }
+
+    function showGame(playerCount, code = '') {
+      $('lobby').style.display = 'none';
+      $('waitingScreen').classList.add('hidden');
       $('game').classList.add('active');
-      const base = roomCode ? `Room ${roomCode}` : 'Solo Table';
+      const base = code ? `Room ${code}` : 'Solo Table';
       $('roomPill').textContent = `${base} • ${playerCount}P`;
     }
 
-    $('leaveBtn').onclick = async () => {
+    function leaveToLobby() {
       clearRoundTimers();
-      if (onlinePauseTimer) clearTimeout(onlinePauseTimer);
-      onlinePauseTimer = null; onlinePauseTarget = null;
-      const leavingCode = roomCode, leavingUid = myUid, wasWaiting = Boolean(state?.waiting && onlineMode);
-      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      if (wasWaiting && leavingCode && leavingUid) {
-        try {
-          const { db, fsMod } = await loadFirebase();
-          const ref = roomRef(db, fsMod, leavingCode);
-          await fsMod.runTransaction(db, async tx => {
-            const snap = await tx.get(ref);
-            if (!snap.exists()) return;
-            const room = snap.data();
-            if (!room.waiting) return;
-            room.players = room.players.filter(p => p.uid !== leavingUid).map((p, i) => ({ ...p, id: i }));
-            if (!room.players.length) tx.delete(ref);
-            else tx.set(ref, room);
-          });
-        } catch (err) { console.warn('Could not leave waiting room cleanly:', err); }
-      }
-      onlineMode = false; roomCode = null; myUid = null; myPlayerIndex = 0;
+      if (ws) { ws.close(); ws = null; }
+      state = null;
+      roomCode = '';
+      isRoomHost = false;
       selected.clear();
       lastSeenTurnKey = null;
-      state = null;
-      $('game').classList.remove('active');
-      $('lobby').style.display = 'flex';
+      showLobby();
+    }
+
+    $('leaveBtn').onclick = leaveToLobby;
+    $('cancelWaitingBtn').onclick = leaveToLobby;
+
+    $('waitingCopyBtn').onclick = () => {
+      if (!roomCode) return;
+      navigator.clipboard?.writeText(roomCode).catch(() => {});
+      const prev = $('waitingCopyBtn').textContent;
+      $('waitingCopyBtn').textContent = 'Copied';
+      playSound('select');
+      setTimeout(() => { $('waitingCopyBtn').textContent = prev; }, 1200);
     };
 
     function dealNextHand() {
@@ -1297,6 +1319,7 @@
         state.message = `New round — ${state.players[starter].name} won the last hand and leads.`;
       }
 
+      state.status = 'playing';
       state.pile = null;
       state.turn = starter;
       state.control = starter;
@@ -1306,21 +1329,29 @@
       lastSeenTurnKey = null;
       playSound('play');
       render();
-      if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
       scheduleBotIfNeeded();
     }
 
-    $('nextHandBtn').onclick = () => {
-      if (onlineMode && state && state.lastWinner !== myPlayerIndex) return;
+    $('nextHandBtn').onclick = dealNextHand;
+
+    $('startOnlineGameBtn').onclick = () => {
+      if (!state || !isRoomHost) return;
+      const needed = clampPlayerCount(state.maxPlayers || 2);
+      if ((state.players?.length || 0) < needed) return;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'start', room: roomCode }));
+      }
       dealNextHand();
+      showGame(state.players.length, roomCode);
     };
 
     function startSoloGame() {
       const name = getDisplayName();
       if (!name) return;
       clearRoundTimers();
-      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
-      onlineMode = false; roomCode = null; myUid = null; myPlayerIndex = 0;
+      mode = 'solo';
+      roomCode = '';
+      isRoomHost = false;
 
       const bots = clampBotCount($('botCount').value);
       const total = bots + 1;
@@ -1346,6 +1377,7 @@
       });
 
       state = {
+        status: 'playing',
         players,
         botSpeed: speed,
         turn: starter,
@@ -1430,7 +1462,6 @@
         clearRoundTimers();
         resolveHandEnd(playerIdx);
         render();
-        if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
         return true;
       }
 
@@ -1438,13 +1469,10 @@
         clearRoundTimers();
         state.turn = playerIdx;
         state.message = `${p.name} played 2♥! Pausing 3 seconds...`;
-        state.pauseUntil = Date.now() + 3000;
         render();
-        if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
-        if (!onlineMode) twoHeartsTimer = setTimeout(() => {
+        twoHeartsTimer = setTimeout(() => {
           twoHeartsTimer = null;
           if (!state || state.handOver || state.matchOver) return;
-          state.pauseUntil = null;
           state.pile = null;
           state.control = playerIdx;
           state.turn = playerIdx;
@@ -1452,7 +1480,6 @@
           state.message = `${p.name} goes again!`;
           playSound('play');
           render();
-          if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
           scheduleBotIfNeeded();
         }, 3000);
         return true;
@@ -1461,7 +1488,6 @@
       const next = nextAliveTurn(playerIdx);
       state.turn = next === -1 ? playerIdx : next;
       render();
-      if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
       scheduleBotIfNeeded();
       return true;
     }
@@ -1482,14 +1508,13 @@
         state.turn = nextAliveTurn(playerIdx);
       }
       render();
-      if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
       scheduleBotIfNeeded();
     }
 
     function scheduleBotIfNeeded() {
       clearTimeout(botTimer);
       if (twoHeartsTimer) return;
-      if (!state || state.handOver || state.matchOver) return;
+      if (!state || state.status === 'waiting' || state.handOver || state.matchOver) return;
       const p = state.players[state.turn];
       if (!p || !p.isBot || p.eliminated) return;
       botTimer = setTimeout(() => {
@@ -1524,7 +1549,7 @@
         const pts = Number(p.score) || 0;
         const statusText = p.eliminated ? 'Out' : (p.passed ? 'Passed' : 'In');
         const cls = `${state.turn === p.id && !state.handOver && !state.matchOver ? 'active-row' : ''} ${p.eliminated ? 'out-row' : ''}`;
-        return `<tr class="${cls}"><td>${p.name}</td><td>${pts}</td><td>${p.hand.length}</td><td>${statusText}</td></tr>`;
+        return `<tr class="${cls}"><td>${p.name}</td><td>${pts}</td><td>${(p.hand || []).length}</td><td>${statusText}</td></tr>`;
       }).join('');
       $('tallyBody').innerHTML = rows;
       $('scoresModalBody').innerHTML = rows;
@@ -1532,6 +1557,16 @@
 
     function render() {
       if (!state) return;
+
+      if (state.status === 'waiting') {
+        showWaitingRoom(
+          roomCode,
+          state.players || [],
+          state.maxPlayers || 2,
+          isRoomHost
+        );
+        return;
+      }
 
       const pileKey = state.pile
         ? `${state.pile.type}:${state.pile.len}:${state.pile.power}`
@@ -1542,31 +1577,11 @@
       }
       lastSeenTurnKey = turnKey;
 
-      if (state.waiting) {
-        const waitingMe = state.players[myPlayerIndex];
-        $('myStats').textContent = `${waitingMe?.name || 'You'} • Waiting for deal`;
-        $('hand').innerHTML = '';
-        $('pile').innerHTML = '';
-        $('comboLabel').textContent = 'Waiting for players...';
-        $('playBtn').disabled = true;
-        $('passBtn').disabled = true;
-        $('turnBadge').textContent = 'WAITING';
-        $('opponents').innerHTML = '';
-        state.players.filter((p, i) => i !== myPlayerIndex).forEach(p => {
-          const div = document.createElement('div');
-          div.className = 'opp';
-          div.textContent = `${p.name} • Joined`;
-          $('opponents').appendChild(div);
-        });
-        renderTally();
-        return;
-      }
-      const me = state.players[myPlayerIndex];
-      if (!me) return;
+      const me = state.players[0];
       const currentPlayer = state.players[state.turn];
       const isRoundEnded = Boolean(state.handOver || state.matchOver);
       const isPausedForTwoHearts = Boolean(twoHeartsTimer);
-      const isMyTurn = !isRoundEnded && !isPausedForTwoHearts && !me.eliminated && state.turn === myPlayerIndex && !(state.pauseUntil && Date.now() < state.pauseUntil);
+      const isMyTurn = !isRoundEnded && !isPausedForTwoHearts && !me.eliminated && state.turn === 0;
 
       const turnBadge = $('turnBadge');
       turnBadge.classList.toggle('active', isMyTurn);
@@ -1583,16 +1598,17 @@
       }
 
       const nextHandBtn = $('nextHandBtn');
-      nextHandBtn.classList.toggle('visible', isRoundEnded && (!onlineMode || state.lastWinner === myPlayerIndex || state.matchOver));
+      nextHandBtn.classList.toggle('visible', isRoundEnded);
       nextHandBtn.textContent = state.matchOver ? 'New Match' : 'Next Round';
 
       const oppEl = $('opponents');
       oppEl.innerHTML = '';
-      state.players.filter((p, i) => i !== myPlayerIndex).forEach(p => {
+      state.players.slice(1).forEach(p => {
         const pts = Number(p.score) || 0;
+        const count = (p.hand || []).length;
         const div = document.createElement('div');
         div.className = `opp ${state.turn === p.id && !isRoundEnded ? 'active' : ''} ${p.eliminated ? 'out' : ''}`;
-        div.textContent = `${p.name} • ${p.hand.length} cards • ${pts} pts`;
+        div.textContent = `${p.name} • ${count} cards • ${pts} pts`;
         oppEl.appendChild(div);
       });
 
@@ -1603,11 +1619,12 @@
       pileEl.innerHTML = '';
       if (state.pile) state.pile.cards.forEach(c => pileEl.appendChild(makeCardEl(c, false)));
 
-      $('myStats').textContent = `${me.name} • ${me.hand.length} cards • ${Number(me.score) || 0}/13 pts`;
+      const myHand = me.hand || [];
+      $('myStats').textContent = `${me.name} • ${myHand.length} cards • ${Number(me.score) || 0}/13 pts`;
 
       const handEl = $('hand');
       handEl.innerHTML = '';
-      me.hand.forEach(c => {
+      myHand.forEach(c => {
         const key = cardPower(c);
         const el = makeCardEl(c, selected.has(key));
         el.onclick = () => {
@@ -1619,82 +1636,87 @@
         handEl.appendChild(el);
       });
 
-      const myCards = me.hand.filter(c => selected.has(cardPower(c)));
+      const myCards = myHand.filter(c => selected.has(cardPower(c)));
       const combo = evaluateCombo(myCards);
       const valid = isMyTurn && canBeat(combo, state.pile) &&
         (!state.mustIncludeLowest || myCards.some(c => cardPower(c) === state.lowestCardPower));
 
       $('comboLabel').textContent = combo ? `${combo.type} (${combo.len})` : 'Select cards to play';
       $('playBtn').disabled = !valid;
-      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === myPlayerIndex;
+      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === 0;
     }
 
     $('playBtn').onclick = () => {
-      const me = state?.players?.[myPlayerIndex];
-      if (!me) return;
-      const cards = me.hand.filter(c => selected.has(cardPower(c)));
-      if (submitPlay(myPlayerIndex, cards)) { selected.clear(); render(); }
+      const me = state.players[0];
+      const cards = (me.hand || []).filter(c => selected.has(cardPower(c)));
+      if (submitPlay(0, cards)) { selected.clear(); render(); }
     };
-    $('passBtn').onclick = () => submitPass(myPlayerIndex);
+    $('passBtn').onclick = () => submitPass(0);
     $('clearBtn').onclick = () => { selected.clear(); playSound('select'); render(); };
     $('startSoloBtn').onclick = startSoloGame;
 
-    async function connectOnline(action, code, maxPlayers) {
+    function connectOnline(action, code, maxPlayers) {
       const name = getDisplayName();
       if (!name) return;
       const clampedMax = clampPlayerCount(maxPlayers);
+      if (ws) ws.close();
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
+      ws = new WebSocket(url);
+
       clearRoundTimers();
       selected.clear();
       lastSeenTurnKey = null;
-      showGame(clampedMax, code);
-      $('statusBanner').textContent = action === 'create' ? 'Creating online room...' : `Joining room ${code}...`;
-      try {
-        const user = await ensureAuth();
-        const { db, fsMod } = await loadFirebase();
-        const ref = roomRef(db, fsMod, code);
-        if (action === 'create') {
-          const initialState = {
-            waiting: true, maxPlayers: clampedMax, botSpeed: 2000,
-            players: [{ id: 0, uid: user.uid, name, isBot: false, hand: [], score: 0, eliminated: false, passed: false }],
-            turn: 0, control: 0, pile: null, mustIncludeLowest: false,
-            lowestCardPower: -1, lastWinner: null, handOver: false,
-            handScored: false, matchOver: false,
-            message: `Room ${code} created. Waiting for ${clampedMax - 1} more player(s).`
-          };
-          await fsMod.runTransaction(db, async tx => {
-            const existing = await tx.get(ref);
-            if (existing.exists()) throw new Error('Room code already exists. Please create another room.');
-            tx.set(ref, initialState);
-          });
-        } else {
-          await fsMod.runTransaction(db, async tx => {
-            const snap = await tx.get(ref);
-            if (!snap.exists()) throw new Error('Room not found. Check the code and try again.');
-            const room = snap.data();
-            if (room.players.some(p => p.uid === user.uid)) return;
-            if (!room.waiting) throw new Error('This game has already started.');
-            if (room.players.length >= room.maxPlayers) throw new Error('This room is full.');
-            const players = [...room.players, {
-              id: room.players.length, uid: user.uid, name, isBot: false,
-              hand: [], score: 0, eliminated: false, passed: false
-            }];
-            const updated = players.length >= room.maxPlayers
-              ? makeInitialOnlineState(players, room.maxPlayers)
-              : { ...room, players, message: `${name} joined. Waiting for ${room.maxPlayers - players.length} more player(s).` };
-            tx.set(ref, updated);
-          });
+      mode = 'online';
+      roomCode = code;
+      isRoomHost = action === 'create';
+
+      state = {
+        status: 'waiting',
+        maxPlayers: clampedMax,
+        players: [{ id: 0, name, isBot: false, hand: [], score: 0, eliminated: false, passed: false }],
+        message: `Connecting to room ${code}...`
+      };
+      showWaitingRoom(code, state.players, clampedMax, isRoomHost);
+
+      ws.onopen = () => {
+        ws.send(JSON.stringify({ type: action, name, room: code, maxPlayers: clampedMax }));
+      };
+      ws.onmessage = ev => {
+        const msg = JSON.parse(ev.data);
+        if (msg.type === 'lobby' || msg.type === 'waiting') {
+          const players = msg.players || state?.players || [];
+          const needed = clampPlayerCount(msg.maxPlayers || state?.maxPlayers || clampedMax);
+          if (typeof msg.isHost === 'boolean') isRoomHost = msg.isHost;
+          state = { ...(state || {}), status: 'waiting', maxPlayers: needed, players };
+          showWaitingRoom(code, players, needed, isRoomHost);
+          return;
         }
-        subscribeToRoom(code, user.uid);
-      } catch (err) {
-        $('statusBanner').textContent = err?.message || 'Could not connect to Firebase multiplayer.';
-        $('lobby').style.display = 'flex';
-        $('game').classList.remove('active');
+        if (msg.type === 'state') {
+          state = msg.state;
+          if (typeof msg.isHost === 'boolean') isRoomHost = msg.isHost;
+          if (state?.status === 'waiting') {
+            showWaitingRoom(code, state.players || [], state.maxPlayers || clampedMax, isRoomHost);
+          } else if (state?.players?.length) {
+            showGame(state.players.length, code);
+            render();
+          }
+        }
+        if (msg.type === 'error') {
+          $('lobbyError').textContent = msg.message;
+          $('statusBanner').textContent = msg.message;
+          playSound('error');
+        }
+      };
+      ws.onerror = () => {
+        $('lobbyError').textContent = 'WebSocket server unreachable — run server.js or play vs AI Bots.';
+        $('statusBanner').textContent = 'WebSocket server unreachable — run server.js or play vs AI Bots.';
         playSound('error');
-      }
+      };
     }
 
     $('createRoomBtn').onclick = () => {
-      const code = '13' + Math.random().toString(36).slice(2, 6).toUpperCase();
+      const code = Math.random().toString(36).slice(2, 7).toUpperCase();
       connectOnline('create', code, $('maxPlayers').value);
     };
     $('joinRoomBtn').onclick = () => {
