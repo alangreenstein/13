@@ -175,6 +175,7 @@
 
     .mode-card h2 { margin: 0; font-size: 23px; font-weight: 700; }
     .mode-card p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
+    .mode-note { font-size: 14px; color: #fcd34d; min-height: 18px; }
     .mode-fields {
       display: flex;
       flex-direction: column;
@@ -721,6 +722,7 @@
         <div class="icon-badge icon-host">🌐</div>
         <h2>Create Online Room</h2>
         <p>Host a real-time multiplayer room for 2–4 players and share the code.</p>
+        <div class="mode-note" id="hostOnlineNote"></div>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="maxPlayers">Max Players</label>
@@ -738,6 +740,7 @@
         <div class="icon-badge icon-join">🎟️</div>
         <h2>Join Room</h2>
         <p>Have a room code from a friend? Enter it below to join the table.</p>
+        <div class="mode-note" id="joinOnlineNote"></div>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="joinCode">Room Code</label>
@@ -822,7 +825,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63112.01</span>
+        <span class="version-tag">ver. 63112.02</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -882,6 +885,20 @@
     ];
     const TWO_OF_HEARTS_POWER = 12 * 4 + 3;
 
+    // Set window.GAME_WS_URL = 'wss://your-server.example.com' before this script,
+    // or pass ?ws=wss://... in the URL for online rooms.
+    function getOnlineWsUrl() {
+      const paramWs = new URLSearchParams(location.search).get('ws');
+      const configured = (window.GAME_WS_URL || paramWs || '').trim();
+      if (configured) return configured;
+      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (isLocal) {
+        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        return `${protocol}//${location.hostname}:8080`;
+      }
+      return '';
+    }
+
     const $ = id => document.getElementById(id);
     let soundEnabled = true;
     let audioCtx = null;
@@ -891,6 +908,16 @@
     let twoHeartsTimer = null;
     let selected = new Set();
     let lastSeenTurnKey = null;
+
+    function syncOnlineControls() {
+      const wsUrl = getOnlineWsUrl();
+      const enabled = Boolean(wsUrl);
+      $('createRoomBtn').disabled = !enabled;
+      $('joinRoomBtn').disabled = !enabled;
+      const msg = enabled ? '' : 'Requires a hosted WebSocket server (GitHub Pages is static-only).';
+      $('hostOnlineNote').textContent = msg;
+      $('joinOnlineNote').textContent = msg;
+    }
 
     function clearRoundTimers() {
       clearTimeout(botTimer);
@@ -1444,10 +1471,14 @@
     function connectOnline(action, code, maxPlayers) {
       const name = getDisplayName();
       if (!name) return;
+      const url = getOnlineWsUrl();
+      if (!url) {
+        $('lobbyError').textContent = 'Online rooms require a hosted WebSocket server. Play vs AI Bots or pass ?ws=wss://...';
+        playSound('error');
+        return;
+      }
       const clampedMax = clampPlayerCount(maxPlayers);
       if (ws) ws.close();
-      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${protocol}//${location.hostname || 'localhost'}:8080`;
       ws = new WebSocket(url);
 
       clearRoundTimers();
@@ -1492,6 +1523,7 @@
       connectOnline('join', code, 2);
     };
 
+    syncOnlineControls();
     syncSoundUI();
   </script>
 </body>
