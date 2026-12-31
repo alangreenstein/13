@@ -822,7 +822,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63012.30</span>
+        <span class="version-tag">ver. 63012.31</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -1137,6 +1137,7 @@
       state.turn = starter;
       state.control = starter;
       state.handOver = false;
+      state.handScored = false;
       selected.clear();
       lastSeenTurnKey = null;
       playSound('play');
@@ -1184,6 +1185,7 @@
         lowestCardPower: lowest,
         lastWinner: null,
         handOver: false,
+        handScored: false,
         matchOver: false,
         message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (any combo including it).`
       };
@@ -1206,12 +1208,19 @@
     }
 
     function resolveHandEnd(winnerIdx) {
+      if (state.handScored) return;
+      state.handScored = true;
+
       const winner = state.players[winnerIdx];
       const added = [];
       state.players.forEach((p, i) => {
-        if (p.eliminated || i === winnerIdx) return;
+        const prevScore = Number(p.score) || 0;
+        if (p.eliminated || i === winnerIdx) {
+          p.score = prevScore;
+          return;
+        }
         const pts = Array.isArray(p.hand) ? p.hand.length : 0;
-        p.score = (p.score || 0) + pts;
+        p.score = prevScore + pts;
         added.push(`${p.name} +${pts}`);
         if (p.score >= 13) p.eliminated = true;
       });
@@ -1335,9 +1344,10 @@
     function renderTally() {
       if (!state) return;
       const rows = state.players.map(p => {
+        const pts = Number(p.score) || 0;
         const statusText = p.eliminated ? 'Out' : (p.passed ? 'Passed' : 'In');
         const cls = `${state.turn === p.id && !state.handOver && !state.matchOver ? 'active-row' : ''} ${p.eliminated ? 'out-row' : ''}`;
-        return `<tr class="${cls}"><td>${p.name}</td><td>${p.score || 0}</td><td>${p.hand.length}</td><td>${statusText}</td></tr>`;
+        return `<tr class="${cls}"><td>${p.name}</td><td>${pts}</td><td>${p.hand.length}</td><td>${statusText}</td></tr>`;
       }).join('');
       $('tallyBody').innerHTML = rows;
       $('scoresModalBody').innerHTML = rows;
@@ -1382,9 +1392,10 @@
       const oppEl = $('opponents');
       oppEl.innerHTML = '';
       state.players.slice(1).forEach(p => {
+        const pts = Number(p.score) || 0;
         const div = document.createElement('div');
         div.className = `opp ${state.turn === p.id && !isRoundEnded ? 'active' : ''} ${p.eliminated ? 'out' : ''}`;
-        div.textContent = `${p.name} • ${p.hand.length} cards • ${p.score || 0} pts`;
+        div.textContent = `${p.name} • ${p.hand.length} cards • ${pts} pts`;
         oppEl.appendChild(div);
       });
 
@@ -1395,7 +1406,7 @@
       pileEl.innerHTML = '';
       if (state.pile) state.pile.cards.forEach(c => pileEl.appendChild(makeCardEl(c, false)));
 
-      $('myStats').textContent = `${me.name} • ${me.hand.length} cards • ${me.score || 0}/13 pts`;
+      $('myStats').textContent = `${me.name} • ${me.hand.length} cards • ${Number(me.score) || 0}/13 pts`;
 
       const handEl = $('hand');
       handEl.innerHTML = '';
