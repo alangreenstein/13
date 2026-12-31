@@ -1,3 +1,4 @@
+// 13 Card Game
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -175,7 +176,6 @@
 
     .mode-card h2 { margin: 0; font-size: 23px; font-weight: 700; }
     .mode-card p { margin: 0; font-size: 16px; line-height: 1.5; color: var(--muted); }
-    .mode-note { font-size: 14px; color: #fcd34d; min-height: 18px; }
     .mode-fields {
       display: flex;
       flex-direction: column;
@@ -722,7 +722,6 @@
         <div class="icon-badge icon-host">🌐</div>
         <h2>Create Online Room</h2>
         <p>Host a real-time multiplayer room for 2–4 players and share the code.</p>
-        <div class="mode-note" id="hostOnlineNote"></div>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="maxPlayers">Max Players</label>
@@ -740,7 +739,6 @@
         <div class="icon-badge icon-join">🎟️</div>
         <h2>Join Room</h2>
         <p>Have a room code from a friend? Enter it below to join the table.</p>
-        <div class="mode-note" id="joinOnlineNote"></div>
         <div class="mode-fields">
           <div>
             <label class="field-label" for="joinCode">Room Code</label>
@@ -825,7 +823,7 @@
     <div class="modal">
       <button type="button" class="close-btn" id="closeRulesBtn" aria-label="Close rules">&times;</button>
       <div class="rules-title-block">
-        <span class="version-tag">ver. 63112.02</span>
+        <span class="version-tag">ver. 63112.10</span>
         <h3 id="rulesTitle">“13” Card Game — Rules &amp; Scoring</h3>
       </div>
       <p class="rules-credit">Programmed by Alan Greenstein. Thanks for Playing.</p>
@@ -885,39 +883,26 @@
     ];
     const TWO_OF_HEARTS_POWER = 12 * 4 + 3;
 
-    // Set window.GAME_WS_URL = 'wss://your-server.example.com' before this script,
-    // or pass ?ws=wss://... in the URL for online rooms.
-    function getOnlineWsUrl() {
-      const paramWs = new URLSearchParams(location.search).get('ws');
-      const configured = (window.GAME_WS_URL || paramWs || '').trim();
-      if (configured) return configured;
-      const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-      if (isLocal) {
-        const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        return `${protocol}//${location.hostname}:8080`;
-      }
-      return '';
-    }
-
     const $ = id => document.getElementById(id);
     let soundEnabled = true;
     let audioCtx = null;
-    let ws = null;
+    const firebaseConfig = {
+      apiKey: "AIzaSyAwK7g9-UbdeW0howf6nQ1OT__bgt_1Vy8",
+      authDomain: "tens-card-game-6802d.firebaseapp.com",
+      projectId: "tens-card-game-6802d",
+      storageBucket: "tens-card-game-6802d.firebasestorage.app",
+      messagingSenderId: "1003734255388",
+      appId: "1:1003734255388:web:9c7296f1eea68c38211cd9"
+    };
+    const firebaseAppId = 'tens-card-game';
+    let fb = null, authReadyPromise = null, roomUnsub = null;
+    let myUid = null, myPlayerIndex = 0, roomCode = null, onlineMode = false;
+    let onlinePauseTimer = null, onlinePauseTarget = null;
     let state = null;
     let botTimer = null;
     let twoHeartsTimer = null;
     let selected = new Set();
     let lastSeenTurnKey = null;
-
-    function syncOnlineControls() {
-      const wsUrl = getOnlineWsUrl();
-      const enabled = Boolean(wsUrl);
-      $('createRoomBtn').disabled = !enabled;
-      $('joinRoomBtn').disabled = !enabled;
-      const msg = enabled ? '' : 'Requires a hosted WebSocket server (GitHub Pages is static-only).';
-      $('hostOnlineNote').textContent = msg;
-      $('joinOnlineNote').textContent = msg;
-    }
 
     function clearRoundTimers() {
       clearTimeout(botTimer);
@@ -1029,6 +1014,138 @@
     function cardPower(c) { return c.rank * 4 + c.suit; }
     function cardLabel(c) { return RANKS[c.rank] + SUITS[c.suit].sym; }
 
+
+    async function loadFirebase() {
+      if (fb) return fb;
+      const [{ initializeApp }, authMod, fsMod] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+      ]);
+      const app = initializeApp(firebaseConfig);
+      fb = { app, auth: authMod.getAuth(app), authMod, db: fsMod.getFirestore(app), fsMod };
+      return fb;
+    }
+
+    async function ensureAuth() {
+      const { auth, authMod } = await loadFirebase();
+      if (auth.currentUser) return auth.currentUser;
+      if (!authReadyPromise) {
+        authReadyPromise = authMod.signInAnonymously(auth).then(() => {
+          if (!auth.currentUser) throw new Error('Anonymous sign-in did not return a user.');
+          return auth.currentUser;
+        }).finally(() => { authReadyPromise = null; });
+      }
+      return authReadyPromise;
+    }
+
+    function roomRef(db, fsMod, code) {
+      return fsMod.doc(db, 'artifacts', firebaseAppId, 'public', 'data', 'rooms', code);
+    }
+
+    async function publishOnlineState() {
+      if (!onlineMode || !roomCode || !state) return;
+      const { db, fsMod } = await loadFirebase();
+      await fsMod.setDoc(roomRef(db, fsMod, roomCode), state);
+    }
+
+    function makeInitialOnlineState(players, maxPlayers) {
+      const deck = createDeck();
+      let cursor = 0;
+      players.forEach(p => {
+        p.hand = deck.slice(cursor, cursor + 13).sort((a, b) => cardPower(a) - cardPower(b));
+        cursor += 13;
+        p.score = Number(p.score) || 0;
+        p.eliminated = false;
+        p.passed = false;
+      });
+      let starter = 0, lowest = Infinity;
+      players.forEach((p, i) => {
+        const minP = Math.min(...p.hand.map(cardPower));
+        if (minP < lowest) { lowest = minP; starter = i; }
+      });
+      return {
+        waiting: false, players, maxPlayers, botSpeed: 2000,
+        turn: starter, control: starter, pile: null,
+        mustIncludeLowest: true, lowestCardPower: lowest,
+        lastWinner: null, handOver: false, handScored: false,
+        matchOver: false,
+        message: `${players[starter].name} leads with ${cardLabel(players[starter].hand[0])} (must include the lowest card).`
+      };
+    }
+
+    function scheduleOnlinePauseResume(until) {
+      if (!until) {
+        if (onlinePauseTimer) clearTimeout(onlinePauseTimer);
+        onlinePauseTimer = null;
+        onlinePauseTarget = null;
+        return;
+      }
+      if (onlinePauseTarget === until) return;
+      if (onlinePauseTimer) clearTimeout(onlinePauseTimer);
+      onlinePauseTarget = until;
+      onlinePauseTimer = setTimeout(async () => {
+        onlinePauseTimer = null;
+        try {
+          const { db, fsMod } = await loadFirebase();
+          const ref = roomRef(db, fsMod, roomCode);
+          await fsMod.runTransaction(db, async tx => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const latest = snap.data();
+            if (latest.pauseUntil !== until || Date.now() < until) return;
+            latest.pauseUntil = null;
+            latest.pile = null;
+            latest.control = latest.turn;
+            latest.players.forEach(pl => pl.passed = false);
+            latest.message = `${latest.players[latest.turn]?.name || 'Player'} goes again!`;
+            tx.set(ref, latest);
+          });
+        } catch (err) {
+          $('statusBanner').textContent = `Could not resume after 2♥: ${err.message}`;
+        } finally {
+          if (onlinePauseTarget === until) onlinePauseTarget = null;
+        }
+      }, Math.max(0, until - Date.now()));
+    }
+
+    function subscribeToRoom(code, uid) {
+      if (roomUnsub) roomUnsub();
+      roomCode = code;
+      myUid = uid;
+      onlineMode = true;
+      const startSubscription = async () => {
+        const { db, fsMod } = await loadFirebase();
+        roomUnsub = fsMod.onSnapshot(roomRef(db, fsMod, code), snap => {
+          if (!snap.exists()) {
+            $('statusBanner').textContent = 'This room no longer exists.';
+            return;
+          }
+          state = snap.data();
+          scheduleOnlinePauseResume(state.pauseUntil || null);
+          myPlayerIndex = state.players.findIndex(p => p.uid === myUid);
+          if (myPlayerIndex < 0) {
+            $('statusBanner').textContent = 'Your player is no longer in this room.';
+            return;
+          }
+          $('roomPill').textContent = `Room ${code} • ${state.players.length}/${state.maxPlayers}P`;
+          if (state.waiting) {
+            $('statusBanner').textContent = `Waiting for players: ${state.players.length} of ${state.maxPlayers} joined. Share room code ${code}.`;
+            $('playBtn').disabled = true;
+            $('passBtn').disabled = true;
+          }
+          render();
+        }, err => {
+          $('statusBanner').textContent = `Room connection error: ${err.message}`;
+          playSound('error');
+        });
+      };
+      startSubscription().catch(err => {
+        $('statusBanner').textContent = `Could not connect to room: ${err.message}`;
+        playSound('error');
+      });
+    }
+
     function createDeck() {
       const d = [];
       for (let r = 0; r < 13; r++) for (let s = 0; s < 4; s++) d.push({ rank: r, suit: s });
@@ -1104,11 +1221,31 @@
       $('roomPill').textContent = `${base} • ${playerCount}P`;
     }
 
-    $('leaveBtn').onclick = () => {
+    $('leaveBtn').onclick = async () => {
       clearRoundTimers();
-      if (ws) { ws.close(); ws = null; }
+      if (onlinePauseTimer) clearTimeout(onlinePauseTimer);
+      onlinePauseTimer = null; onlinePauseTarget = null;
+      const leavingCode = roomCode, leavingUid = myUid, wasWaiting = Boolean(state?.waiting && onlineMode);
+      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+      if (wasWaiting && leavingCode && leavingUid) {
+        try {
+          const { db, fsMod } = await loadFirebase();
+          const ref = roomRef(db, fsMod, leavingCode);
+          await fsMod.runTransaction(db, async tx => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return;
+            const room = snap.data();
+            if (!room.waiting) return;
+            room.players = room.players.filter(p => p.uid !== leavingUid).map((p, i) => ({ ...p, id: i }));
+            if (!room.players.length) tx.delete(ref);
+            else tx.set(ref, room);
+          });
+        } catch (err) { console.warn('Could not leave waiting room cleanly:', err); }
+      }
+      onlineMode = false; roomCode = null; myUid = null; myPlayerIndex = 0;
       selected.clear();
       lastSeenTurnKey = null;
+      state = null;
       $('game').classList.remove('active');
       $('lobby').style.display = 'flex';
     };
@@ -1169,15 +1306,21 @@
       lastSeenTurnKey = null;
       playSound('play');
       render();
+      if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
       scheduleBotIfNeeded();
     }
 
-    $('nextHandBtn').onclick = dealNextHand;
+    $('nextHandBtn').onclick = () => {
+      if (onlineMode && state && state.lastWinner !== myPlayerIndex) return;
+      dealNextHand();
+    };
 
     function startSoloGame() {
       const name = getDisplayName();
       if (!name) return;
       clearRoundTimers();
+      if (roomUnsub) { roomUnsub(); roomUnsub = null; }
+      onlineMode = false; roomCode = null; myUid = null; myPlayerIndex = 0;
 
       const bots = clampBotCount($('botCount').value);
       const total = bots + 1;
@@ -1287,6 +1430,7 @@
         clearRoundTimers();
         resolveHandEnd(playerIdx);
         render();
+        if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
         return true;
       }
 
@@ -1294,10 +1438,13 @@
         clearRoundTimers();
         state.turn = playerIdx;
         state.message = `${p.name} played 2♥! Pausing 3 seconds...`;
+        state.pauseUntil = Date.now() + 3000;
         render();
-        twoHeartsTimer = setTimeout(() => {
+        if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
+        if (!onlineMode) twoHeartsTimer = setTimeout(() => {
           twoHeartsTimer = null;
           if (!state || state.handOver || state.matchOver) return;
+          state.pauseUntil = null;
           state.pile = null;
           state.control = playerIdx;
           state.turn = playerIdx;
@@ -1305,6 +1452,7 @@
           state.message = `${p.name} goes again!`;
           playSound('play');
           render();
+          if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
           scheduleBotIfNeeded();
         }, 3000);
         return true;
@@ -1313,6 +1461,7 @@
       const next = nextAliveTurn(playerIdx);
       state.turn = next === -1 ? playerIdx : next;
       render();
+      if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
       scheduleBotIfNeeded();
       return true;
     }
@@ -1333,6 +1482,7 @@
         state.turn = nextAliveTurn(playerIdx);
       }
       render();
+      if (onlineMode) publishOnlineState().catch(err => { $('statusBanner').textContent = `Could not save game: ${err.message}`; });
       scheduleBotIfNeeded();
     }
 
@@ -1392,11 +1542,31 @@
       }
       lastSeenTurnKey = turnKey;
 
-      const me = state.players[0];
+      if (state.waiting) {
+        const waitingMe = state.players[myPlayerIndex];
+        $('myStats').textContent = `${waitingMe?.name || 'You'} • Waiting for deal`;
+        $('hand').innerHTML = '';
+        $('pile').innerHTML = '';
+        $('comboLabel').textContent = 'Waiting for players...';
+        $('playBtn').disabled = true;
+        $('passBtn').disabled = true;
+        $('turnBadge').textContent = 'WAITING';
+        $('opponents').innerHTML = '';
+        state.players.filter((p, i) => i !== myPlayerIndex).forEach(p => {
+          const div = document.createElement('div');
+          div.className = 'opp';
+          div.textContent = `${p.name} • Joined`;
+          $('opponents').appendChild(div);
+        });
+        renderTally();
+        return;
+      }
+      const me = state.players[myPlayerIndex];
+      if (!me) return;
       const currentPlayer = state.players[state.turn];
       const isRoundEnded = Boolean(state.handOver || state.matchOver);
       const isPausedForTwoHearts = Boolean(twoHeartsTimer);
-      const isMyTurn = !isRoundEnded && !isPausedForTwoHearts && !me.eliminated && state.turn === 0;
+      const isMyTurn = !isRoundEnded && !isPausedForTwoHearts && !me.eliminated && state.turn === myPlayerIndex && !(state.pauseUntil && Date.now() < state.pauseUntil);
 
       const turnBadge = $('turnBadge');
       turnBadge.classList.toggle('active', isMyTurn);
@@ -1413,12 +1583,12 @@
       }
 
       const nextHandBtn = $('nextHandBtn');
-      nextHandBtn.classList.toggle('visible', isRoundEnded);
+      nextHandBtn.classList.toggle('visible', isRoundEnded && (!onlineMode || state.lastWinner === myPlayerIndex || state.matchOver));
       nextHandBtn.textContent = state.matchOver ? 'New Match' : 'Next Round';
 
       const oppEl = $('opponents');
       oppEl.innerHTML = '';
-      state.players.slice(1).forEach(p => {
+      state.players.filter((p, i) => i !== myPlayerIndex).forEach(p => {
         const pts = Number(p.score) || 0;
         const div = document.createElement('div');
         div.className = `opp ${state.turn === p.id && !isRoundEnded ? 'active' : ''} ${p.eliminated ? 'out' : ''}`;
@@ -1456,59 +1626,75 @@
 
       $('comboLabel').textContent = combo ? `${combo.type} (${combo.len})` : 'Select cards to play';
       $('playBtn').disabled = !valid;
-      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === 0;
+      $('passBtn').disabled = !isMyTurn || !state.pile || state.control === myPlayerIndex;
     }
 
     $('playBtn').onclick = () => {
-      const me = state.players[0];
+      const me = state?.players?.[myPlayerIndex];
+      if (!me) return;
       const cards = me.hand.filter(c => selected.has(cardPower(c)));
-      if (submitPlay(0, cards)) { selected.clear(); render(); }
+      if (submitPlay(myPlayerIndex, cards)) { selected.clear(); render(); }
     };
-    $('passBtn').onclick = () => submitPass(0);
+    $('passBtn').onclick = () => submitPass(myPlayerIndex);
     $('clearBtn').onclick = () => { selected.clear(); playSound('select'); render(); };
     $('startSoloBtn').onclick = startSoloGame;
 
-    function connectOnline(action, code, maxPlayers) {
+    async function connectOnline(action, code, maxPlayers) {
       const name = getDisplayName();
       if (!name) return;
-      const url = getOnlineWsUrl();
-      if (!url) {
-        $('lobbyError').textContent = 'Online rooms require a hosted WebSocket server. Play vs AI Bots or pass ?ws=wss://...';
-        playSound('error');
-        return;
-      }
       const clampedMax = clampPlayerCount(maxPlayers);
-      if (ws) ws.close();
-      ws = new WebSocket(url);
-
       clearRoundTimers();
       selected.clear();
       lastSeenTurnKey = null;
       showGame(clampedMax, code);
-      $('statusBanner').textContent = `Connecting to room ${code}...`;
-
-      ws.onopen = () => {
-        ws.send(JSON.stringify({ type: action, name, room: code, maxPlayers: clampedMax }));
-      };
-      ws.onmessage = ev => {
-        const msg = JSON.parse(ev.data);
-        if (msg.type === 'state') {
-          state = msg.state;
-          if (state?.players?.length) {
-            $('roomPill').textContent = `Room ${code} • ${state.players.length}P`;
-          }
-          render();
+      $('statusBanner').textContent = action === 'create' ? 'Creating online room...' : `Joining room ${code}...`;
+      try {
+        const user = await ensureAuth();
+        const { db, fsMod } = await loadFirebase();
+        const ref = roomRef(db, fsMod, code);
+        if (action === 'create') {
+          const initialState = {
+            waiting: true, maxPlayers: clampedMax, botSpeed: 2000,
+            players: [{ id: 0, uid: user.uid, name, isBot: false, hand: [], score: 0, eliminated: false, passed: false }],
+            turn: 0, control: 0, pile: null, mustIncludeLowest: false,
+            lowestCardPower: -1, lastWinner: null, handOver: false,
+            handScored: false, matchOver: false,
+            message: `Room ${code} created. Waiting for ${clampedMax - 1} more player(s).`
+          };
+          await fsMod.runTransaction(db, async tx => {
+            const existing = await tx.get(ref);
+            if (existing.exists()) throw new Error('Room code already exists. Please create another room.');
+            tx.set(ref, initialState);
+          });
+        } else {
+          await fsMod.runTransaction(db, async tx => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) throw new Error('Room not found. Check the code and try again.');
+            const room = snap.data();
+            if (room.players.some(p => p.uid === user.uid)) return;
+            if (!room.waiting) throw new Error('This game has already started.');
+            if (room.players.length >= room.maxPlayers) throw new Error('This room is full.');
+            const players = [...room.players, {
+              id: room.players.length, uid: user.uid, name, isBot: false,
+              hand: [], score: 0, eliminated: false, passed: false
+            }];
+            const updated = players.length >= room.maxPlayers
+              ? makeInitialOnlineState(players, room.maxPlayers)
+              : { ...room, players, message: `${name} joined. Waiting for ${room.maxPlayers - players.length} more player(s).` };
+            tx.set(ref, updated);
+          });
         }
-        if (msg.type === 'error') { $('statusBanner').textContent = msg.message; playSound('error'); }
-      };
-      ws.onerror = () => {
-        $('statusBanner').textContent = 'WebSocket server unreachable — run server.js or play vs AI Bots.';
+        subscribeToRoom(code, user.uid);
+      } catch (err) {
+        $('statusBanner').textContent = err?.message || 'Could not connect to Firebase multiplayer.';
+        $('lobby').style.display = 'flex';
+        $('game').classList.remove('active');
         playSound('error');
-      };
+      }
     }
 
     $('createRoomBtn').onclick = () => {
-      const code = Math.random().toString(36).slice(2, 7).toUpperCase();
+      const code = '13' + Math.random().toString(36).slice(2, 6).toUpperCase();
       connectOnline('create', code, $('maxPlayers').value);
     };
     $('joinRoomBtn').onclick = () => {
@@ -1523,7 +1709,6 @@
       connectOnline('join', code, 2);
     };
 
-    syncOnlineControls();
     syncSoundUI();
   </script>
 </body>
